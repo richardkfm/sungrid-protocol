@@ -1488,7 +1488,7 @@ SILO:
 
 RCYD:
 	Inherits: ^Building
-	# Stack puffs (docs/BACKLOG.md issue #109). An overlay, not body frames:
+	# The crane's cable and magnet (docs/BACKLOG.md issue #150). An overlay, not body frames:
 	# the body is WithResourceLevelSpriteBody's fill-level strip.
 	# Scrap tipping into the bay while a Hauler is docked (docs/BACKLOG.md issue #125).
 	WithDockedOverlay:
@@ -1496,8 +1496,8 @@ RCYD:
 	WithDeathAnimation:
 		DeathSequence: dead
 		UseDeathTypeSuffix: false
-	WithIdleOverlay@SMOKE:
-		Sequence: smoke
+	WithIdleOverlay@CRANE:
+		Sequence: crane
 		RequiresCondition: !build-incomplete
 	RenderSprites:
 		Image: rcyd

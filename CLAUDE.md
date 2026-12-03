@@ -678,8 +678,12 @@ is the regression check.
     Trooper, both Solar Arrays); the Yard, Refinery, War Factory, barracks, Arc Pylon, MCV and Ore Truck are the
     reference standard and stay. The owner wants new designs, asked about before drawing, and reviews each batch as an
     **animated before/after GIF** (old side from `git show HEAD:`, overlays composited, fill stages cycling) before
-    anything is committed; only what is approved ships, the rest waits for notes. Photographic cameos stay. Shipped so
-    far: the Battery Bank (white container, gauge on the lit long side, `fan` idle overlay). Regenerating rewrites
+    anything is committed; only what is approved ships, the rest waits for notes. Photographic cameos stay. B2 is done:
+    Battery Bank (white container, gauge on the lit long side, `fan` idle overlay), Recycling Depot (scrap bay under
+    a team-coloured gantry; the magnet is the `crane` idle overlay, which replaced `smoke`), Smart Grid Relay
+    (fuel-cell drum, pulsing accent slits), Hydrogen Plant (cylinders kept, hall with cell roof, animated in `ANIM`);
+    the Wind Turbine stays as it was at the owner's call. First drafts the owner turned down, so don't re-propose
+    them: Depot as hopper and shredder, Relay as transformer and mast, a taller turbine, spherical hydrogen tanks. Regenerating rewrites
     about twenty unrelated sheets by a handful of pixels here (library drift, as with `harv*.png`) - restore every
     sheet you did not mean to change from git.
 
@@ -790,8 +794,8 @@ widely, including `.lua`, when removing an actor).
   Still open: `ARCT`'s head has no firing-flash state (issue #110 made the discharge itself leave the electrodes and
   the owner declined a `WithTurretAttackAnimation` pass on top); the drones have no separate
   slow-rotor state while landed (deliberate — a second 128-frame sheet and a pair of conditional sprite
-  bodies for a state a 15px drone barely occupies); the arrays, Hydrogen Plant, Fab Bay, Battery Bank
-  and the greenery are static by choice.
+  bodies for a state a 15px drone barely occupies); the arrays, the Fab Bay and the greenery are static by
+  choice (the Hydrogen Plant and the Battery Bank move since issue #150).
 - **Terrain scenery on the other 72 maps** — issue #122 placed the six pieces on the three maps testers play; the rest is a map-by-map job. Issue #131 put stock villages and towns on the 22 four-to-six-player maps that had the fewest houses with `bits/place_villages.py` (a committed, deterministic placer that resolves terrain from `map.bin` plus the tileset templates and footprints from the rules; lanes stay open, every house keeps a one-cell ring clear of trees); the Sungrid pieces stay off those villages until seen live. Issue #133 added four maps made for the mod with `--generate-map` plus villages and Scrap fields (`bits/paint_scrap.py`); the remaining ported maps and Scrap fields on them are still open.
 - **Phase 7 proper** — the rest of the unit sprites after issue #121's MCV / Ore Truck / rifleman (the tanks, then JEEP/APC/ARTY/V2RL, per `docs/VISUAL_PROPOSALS.md` B7), voices, announcer, in-game music.
 - **Issue #60** — consolidating European sub-factions into an EU faction (and Iran et al. into a

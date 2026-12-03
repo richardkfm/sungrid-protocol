@@ -101,10 +101,11 @@ rcyd:
 		Filename: rcyd.png
 		Start: 9
 		Length: 9
-	# Stack puffs, drawn over the body by WithIdleOverlay (issue #109): the
+	# The gantry crane's cable and magnet, drawn over the body by
+	# WithIdleOverlay (issue #150; issue #109's stack puffs before it): the
 	# body is a fill-level stage strip, so the motion has to be an overlay.
-	smoke:
-		Filename: rcydsmoke.png
+	crane:
+		Filename: rcydcrane.png
 		Length: 8
 		Tick: 200
 	make:
@@ -711,7 +712,7 @@ sgtur: # WithSpriteBody draws the fixed emplacement pad; the weapon station on t
 sgrel:
 	Defaults:
 		Filename: sgrel.png
-	# The arc between the terminals flickers (issue #109).
+	# The core slits and vent ring pulse (issue #150).
 	idle:
 		Length: 6
 		Tick: 120
@@ -822,9 +823,13 @@ sgwnd:
 sghyd:
 	Defaults:
 		Filename: sghyd.png
+	# Pump flywheel, pipe lights, vapour and the skid lamp (issue #150): eight
+	# frames, matching ANIM in bits/gen_concept_art.py.
 	idle:
+		Length: 8
+		Tick: 120
 	damaged-idle:
-		Start: 1
+		Start: 8
 	make:
 		Filename: sghydmake.png
 		Length: *
@@ -866,7 +871,7 @@ sgvlt:
 		Length: 9
 	# Roof fan and the 'online' lamp, drawn over the body by WithIdleOverlay:
 	# the body is a fill-level stage strip, so the motion has to be an overlay
-	# (the Depot's `smoke` works the same way).
+	# (the Depot's `crane` works the same way).
 	fan:
 		Filename: sgvltfan.png
 		Length: 8

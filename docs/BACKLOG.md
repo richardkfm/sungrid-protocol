@@ -6233,9 +6233,9 @@ Recycling Depot, Smart Grid Relay, Wind Turbine, Hydrogen Plant), B3 tech (Crypt
 Shelter, Seed Vault), B4 combat (both turrets, Disruptor Trooper, both Solar Arrays). The owner chose B2 first, new
 designs rather than touch-ups, review by animated before/after sheet, and photographic cameos kept.
 
-**Shipped from B2: the Battery Bank only.** All five were drafted; the owner approved the Battery Bank as drawn. The
-other four (Depot as hopper and shredder, Relay as transformer and mast, a taller Wind Turbine on the `pylon` frame,
-Hydrogen Plant as hall and spherical tanks) are drafts awaiting the owner's notes and are not in this change.
+**First round: the Battery Bank only.** All five were drafted; the owner approved the Battery Bank as drawn and not
+the other four (Depot as hopper and shredder, Relay as transformer and mast, a taller Wind Turbine on the `pylon`
+frame, Hydrogen Plant as hall and spherical tanks). See the second round below.
 
 **Why it changed.** The old sheet was two green-grey cabinets under a sedum roof: at 1x it read as a mossy cube, and
 the gauge that carries the Reserve level was a 5-unit strip on a dark-green face. This is the building a Grid Reserve
@@ -6254,8 +6254,30 @@ match is decided on, and opponents need to read how full it is.
   `WithIdleOverlay@FAN`, `RequiresCondition: !build-incomplete`.
 - The cameo stays the photographic one (owner's call, as in issue #107).
 
+**Second round (same issue): Depot, Relay and Hydrogen Plant approved; the Wind Turbine stays.** The owner's notes on
+the four first drafts: Depot - try the magnet crane; Relay - the fuel-cell core; Wind Turbine - keep today's; Hydrogen
+Plant - keep the cylinders and add life. All three redrafts were approved as drawn.
+- **Recycling Depot** (`rcyd_mesh()`): an open scrap bay walled on its two far sides, the heap growing in it by fill
+  stage, a control cabin with a solar lid, and a gantry whose team-coloured beam spans the plot left to right. The
+  near corner, toward the dock tile (issue #148), stays open. The trolley's cable and magnet are `rcyd_crane_mesh()`
+  (8 frames: down empty, up with a plate), which replaces the stack puffs: `rcydsmoke.png` is renamed
+  `rcydcrane.png`, the sequence `smoke:` is `crane:` and `RCYD`'s `WithIdleOverlay@SMOKE` is `@CRANE`. The docking
+  overlay's plates now land in the bay. The body's gauge is gone; the heap is the readout.
+- **Smart Grid Relay** (`sgrel_mesh()`): a squat armoured drum between two collars with three core slits on the
+  camera-side faces and a vent ring on the cap, all accent faces, pulsing through four ramp shades over the same six
+  `idle:` frames. A core that makes its own power is the picture of what `docs/ENERGY_BALANCE.md` says the Relay does:
+  full output at any health, straight through a blackout.
+- **Hydrogen Plant** (`sghyd_mesh()`): the two cylinders are unchanged; the small canopy behind them is an
+  electrolyser hall under a `pv_field()` roof, and the plant is animated for the first time (`ANIM`, 8 frames, Tick
+  120): a slug of light runs down each feed pipe, a flywheel on the skid turns, vapour climbs from the relief vent,
+  the skid lamp blinks. `sghyd:` `idle:` is Length 8 and `damaged-idle:` starts at 8. The hand-drawn rubble is kept
+  (same tanks).
+- Checks: `--check-yaml` exit 0 across all maps; `--check-missing-sprites` clean for mod sheets, negative control
+  `crane:` Start 1 -> `rcydcrane.png does not contain frames: 8`; `overlay_sheet()` asserts zero remap pixels in the
+  crane sheet. Not verified in a live client.
+
 **Review tooling.** The before/after sheets are animated GIFs composed from the shipped PNG sheets (old side from
 `git show HEAD:`), with overlays composited and fill stages cycling; they were sent to the owner and are not committed.
 
-**Files:** `bits/gen_concept_art.py`, `bits/sgvlt.png`, `bits/sgvltmake.png`, `bits/sgvltdead.png`,
-`bits/sgvltfan.png`, `sequences/structures.yaml`, `rules/structures.yaml`; `CHANGELOG.md`, `CLAUDE.md`.
+**Files:** `bits/gen_concept_art.py`, `bits/sgvlt*.png`, `bits/rcyd*.png` (`rcydsmoke.png` -> `rcydcrane.png`),
+`bits/sgrel*.png`, `bits/sghyd.png`, `bits/sghydmake.png`, `sequences/structures.yaml`, `rules/structures.yaml`; `CHANGELOG.md`, `CLAUDE.md`.
