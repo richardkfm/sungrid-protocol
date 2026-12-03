@@ -6222,3 +6222,84 @@ Debug `-warnaserror` build. At the owner's call this is fixed with a fifth engin
 
 **Files:** `rules/world.yaml`, `rules/ai.yaml`, `mod.config`; `CHANGELOG.md`, `CLAUDE.md`, `docs/GAME_MODES.md`,
 `docs/BETA_TESTING.md`, `docs/ENERGY_BALANCE.md`, `README.md`.
+
+### 150. Roster redesign package, batch 2 (economy): the Battery Bank as a battery container
+
+**Request.** The owner asked for a second review of every Sungrid-designed building and unit, a redesign package in
+batches of five, a question before each redesign starts, and animated previews. The review sorted the 31 actors into
+a reference standard that stays (Construction Yard, Refinery, War Factory, both barracks, Arc Pylon, MCV, Ore Truck)
+and four batches: B1 drones and their bays (Hauler, Recon, Strike, Drone Bay, Aerial Fab), B2 economy (Battery Bank,
+Recycling Depot, Smart Grid Relay, Wind Turbine, Hydrogen Plant), B3 tech (Cryptominer, Datacenter, Sensor Array,
+Shelter, Seed Vault), B4 combat (both turrets, Disruptor Trooper, both Solar Arrays). The owner chose B2 first, new
+designs rather than touch-ups, review by animated before/after sheet, and photographic cameos kept.
+
+**First round: the Battery Bank only.** All five were drafted; the owner approved the Battery Bank as drawn and not
+the other four (Depot as hopper and shredder, Relay as transformer and mast, a taller Wind Turbine on the `pylon`
+frame, Hydrogen Plant as hall and spherical tanks). See the second round below.
+
+**Why it changed.** The old sheet was two green-grey cabinets under a sedum roof: at 1x it read as a mossy cube, and
+the gauge that carries the Reserve level was a 5-unit strip on a dark-green face. This is the building a Grid Reserve
+match is decided on, and opponents need to read how full it is.
+
+**Change.**
+- `bits/gen_concept_art.py` `sgvlt_mesh()`: one white grid-scale container standing lengthwise, so its long side is
+  the lit face. That face carries the gauge - eight team-colour segments on a dark panel, a third wider than before -
+  then door seams and handles; the camera-right end is a louvred grille; the roof has a `pv_field()` solar lid and a
+  fan housing. Damaged: scorched shell, burnt lid. Same 40x36 frame, 9 + 9 stages, so `stages:` is untouched, and
+  the build-up and derived wreck follow from the mesh.
+- `sgvlt_fan_mesh()` / `sgvltfan.png` (new, 8 frames): the fan's blade bar turning 45 degrees a frame and a green
+  'online' lamp, on five frames and off three. An overlay because the body is `WithResourceLevelSpriteBody`'s
+  fill strip (art rule 16); it goes through `overlay_sheet()`, so zero remap pixels is asserted.
+- `sequences/structures.yaml` `sgvlt: fan:` (Length 8, Tick 120); `rules/structures.yaml` `SILO`:
+  `WithIdleOverlay@FAN`, `RequiresCondition: !build-incomplete`.
+- The cameo stays the photographic one (owner's call, as in issue #107).
+
+**Second round (same issue): Depot, Relay and Hydrogen Plant approved; the Wind Turbine stays.** The owner's notes on
+the four first drafts: Depot - try the magnet crane; Relay - the fuel-cell core; Wind Turbine - keep today's; Hydrogen
+Plant - keep the cylinders and add life. All three redrafts were approved as drawn.
+- **Recycling Depot** (`rcyd_mesh()`): an open scrap bay walled on its two far sides, the heap growing in it by fill
+  stage, a control cabin with a solar lid, and a gantry whose team-coloured beam spans the plot left to right. The
+  near corner, toward the dock tile (issue #148), stays open. The trolley's cable and magnet are `rcyd_crane_mesh()`
+  (8 frames: down empty, up with a plate), which replaces the stack puffs: `rcydsmoke.png` is renamed
+  `rcydcrane.png`, the sequence `smoke:` is `crane:` and `RCYD`'s `WithIdleOverlay@SMOKE` is `@CRANE`. The docking
+  overlay's plates now land in the bay. The body's gauge is gone; the heap is the readout.
+- **Smart Grid Relay** (`sgrel_mesh()`): a squat armoured drum between two collars with three core slits on the
+  camera-side faces and a vent ring on the cap, all accent faces, pulsing through four ramp shades over the same six
+  `idle:` frames. A core that makes its own power is the picture of what `docs/ENERGY_BALANCE.md` says the Relay does:
+  full output at any health, straight through a blackout.
+- **Hydrogen Plant** (`sghyd_mesh()`): the two cylinders are unchanged; the small canopy behind them is an
+  electrolyser hall under a `pv_field()` roof, and the plant is animated for the first time (`ANIM`, 8 frames, Tick
+  120): a slug of light runs down each feed pipe, a flywheel on the skid turns, vapour climbs from the relief vent,
+  the skid lamp blinks. `sghyd:` `idle:` is Length 8 and `damaged-idle:` starts at 8. The hand-drawn rubble is kept
+  (same tanks).
+- Checks: `--check-yaml` exit 0 across all maps; `--check-missing-sprites` clean for mod sheets, negative control
+  `crane:` Start 1 -> `rcydcrane.png does not contain frames: 8`; `overlay_sheet()` asserts zero remap pixels in the
+  crane sheet. Not verified in a live client.
+
+**Review tooling.** The before/after sheets are animated GIFs composed from the shipped PNG sheets (old side from
+`git show HEAD:`), with overlays composited and fill stages cycling; they were sent to the owner and are not committed.
+
+**Files:** `bits/gen_concept_art.py`, `bits/sgvlt*.png`, `bits/rcyd*.png` (`rcydsmoke.png` -> `rcydcrane.png`),
+`bits/sgrel*.png`, `bits/sghyd.png`, `bits/sghydmake.png`, `sequences/structures.yaml`, `rules/structures.yaml`; `CHANGELOG.md`, `CLAUDE.md`.
+
+### 151. Battery Bank as one huge battery, with a real Reserve gauge and a blue energy readout
+
+**Status:** done, not verified in a live client. Owner's notes on issue #150's container: no solar panel, make it
+look like a huge battery, and show the charge the bank holds with Day/Night on, not only Reserve.
+
+- **Art** (`gen_concept_art.py`, `sgvlt_mesh`): pale ribbed casing, a dark lid with two terminal posts (the near one an
+  `accent` face, so it takes the owner's colour) and three cell caps, a team band under the lid; the solar lid and the
+  roof fan are gone. `sgvltfan.png` became `sgvltpulse.png` (`sgvlt_pulse_mesh`, 8 frames: a light running along the
+  cell caps, the green lamp blinking); `fan:` -> `pulse:`, `WithIdleOverlay@FAN` -> `@PULSE`.
+- **The gold gauge showed ore storage, not Reserve.** The body was the stock `WithResourceLevelSpriteBody`, which picks
+  its frame from the owner's `PlayerResources` fill. New `GridReserve/WithReserveLevelSpriteBody` reads
+  `GridReserveVault.CurrentReserve / ReserveCapacity` while the mode is on (new `GridReserveVault.ModeEnabled`) and falls
+  back to the stock fill when it is off. Any holding lights the first segment; only a full bank lights the last.
+- **Blue energy column** beside the gauge: dark slots in the body, lit segments in `sgvltenergy.png`
+  (`sgvlt_energy_mesh`, 9 frames, exact palette blues 193 / 194 - outside the water rotation 96-102 and off the remap
+  ramp). New `SunCycle/WithChargeLevelOverlay` picks the frame from `PowerStorage.Charge / FullCharge` and hides itself
+  while the Sun Cycle is off. Both traits are render-only and read no unsynced state into the simulation.
+- **Checks:** `make` 0 errors; `--check-yaml` exit 0; both interface checks clean; `--check-missing-sprites` lists no
+  mod sheet, and the negative control (`energy:` Length 10) fails with `sgvltenergy.png does not contain frames: 9`.
+  Unrelated sheets the generator rewrote by drift were restored from git.
+

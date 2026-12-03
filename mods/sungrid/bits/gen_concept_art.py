@@ -1632,40 +1632,44 @@ def sgsns_mesh(damaged=False, sweep=0.0):
 
 
 def sgrel_mesh(damaged=False, arc=None):
-    """Smart Grid Relay: a pad-mounted step-down transformer -- tank, radiator
-    fins, three bushings with live terminals. `arc` (0-5) flickers the
-    discharge between the terminals for the idle animation (issue #109)."""
+    """Smart Grid Relay (issue #150): a fuel-cell core. A squat armoured drum
+    between two collars, three core slits on the faces the camera sees, a
+    low cap with a vent ring. The slits and the ring are team-coloured and
+    pulse -- `arc` (0-5) is the idle cycle, dim to bright and back; None is
+    the still used for the cameo and build-up. A core that makes its own
+    power is why the Relay runs through blackouts and at any health."""
     m = Mesh()
     plinth(m, 13, live=not damaged)
-    tank = mix(LEGACY_GRAY, PANEL_BLUEBLACK, 0.22)
-    m.box(-8, -6, 2.2, 5, 6, 11, tank, top=lit(tank, 0.12))
-    for i in range(4):
-        m.box(5, -5 + i * 3, 3.5, 8.5, -4 + i * 3, 10, dim(tank, 0.2), top=lit(tank, 0.05), shadow=False)
-    # Ivy on the tank's lit face, a shrub at the near-right corner, grasses on the front strip (issue #108).
-    vines(m, -8, -4, 4, 2.2, 6.0, salt=9)
-    shrub(m, 9, -9, 2.2, r=2.0)
-    tuft(m, -2, -8.5, 2.2)
-    tuft(m, -9, -8, 2.2)
-    for k, x in enumerate((-5.5, -1.5, 2.5)):
-        snapped = damaged and k == 1
-        top = 15.5 if not snapped else 12.5
-        m.prism(x, 0, 11, top, 1.1, lit(PALE_STEEL, 0.1), sides=8, top=lit(PALE_STEEL, 0.25), shadow=False)
-        if not snapped:
-            m.box(x - 1.2, -1.2, top, x + 1.2, 1.2, top + 1.2, SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4),
-                  top=lit(SUN_GOLD, 0.3), order=2, shadow=False, accent=True)
-    if arc is None or damaged:
-        m.strut((-5.5, 0, 16.4), (2.5, 0, 16.4), 0.35, SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4), order=3, shadow=False, accent=True)
-    elif arc not in (2, 5):
-        # Live arc: alternately thin and bright, thick and full, with a spark
-        # jumping off one terminal on the bright frames.
-        bright = arc % 2 == 1
-        m.strut((-5.5, 0, 16.4), (2.5, 0, 16.4), 0.5 if bright else 0.35, lit(SUN_GOLD, 0.4) if bright else SUN_GOLD,
-                order=3, shadow=False, accent=True)
-        if bright:
-            sx = (-5.5, 2.5, -1.5)[arc // 2]
-            m.box(sx - 0.5, -0.5, 16.7, sx + 0.5, 0.5, 17.9, lit(SUN_GOLD, 0.5), top=lit(SUN_GOLD, 0.5), order=4, shadow=False, accent=True)
-    if damaged:
-        m.box(-8.5, -5, 4, -7.9, 0, 9, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=1, shadow=False)
+    hull = lit(LEGACY_GRAY, 0.10) if not damaged else mix(LEGACY_GRAY, DAMAGE_SCORCH, 0.3)
+    level = 2 if arc is None else (0, 1, 2, 3, 2, 1)[arc % 6]
+    glow = (dim(SUN_GOLD, 0.45), dim(SUN_GOLD, 0.2), SUN_GOLD, lit(SUN_GOLD, 0.4))[level] if not damaged else dim(SUN_GOLD, 0.6)
+    r = 8.6
+    m.prism(0, 0, 2.2, 4.4, r + 1.2, dim(hull, 0.35), sides=12, top=dim(hull, 0.15))
+    m.prism(0, 0, 4.4, 11.0, r, hull, sides=12, top=lit(hull, 0.1), shadow=False)
+    m.prism(0, 0, 11.0, 12.6, r + 0.9, dim(hull, 0.25), sides=12, top=lit(hull, 0.05), shadow=False)
+    # Cap: two shrinking tiers and the vent ring.
+    m.prism(0, 0, 12.6, 14.2, r - 2.0, lit(hull, 0.15), sides=12, top=lit(hull, 0.3), shadow=False)
+    if not damaged:
+        m.prism(0, 0, 14.2, 15.0, 4.2, glow, sides=12, top=lit(glow, 0.15), shadow=False, accent=True)
+        m.prism(0, 0, 15.0, 16.4, 2.6, dim(hull, 0.3), sides=8, top=lit(hull, 0.2), order=1, shadow=False)
+    else:
+        m.prism(0, 0, 14.2, 14.6, 4.2, DAMAGE_SCORCH, sides=10, top=DAMAGE_SCORCH, shadow=False)
+    # Core slits on the three camera-side faces (-x, the near corner, -y).
+    for k, ang in enumerate((180.0, 225.0, 270.0)):
+        a = math.radians(ang)
+        cx, cy = (r + 0.15) * math.cos(a), (r + 0.15) * math.sin(a)
+        dead = damaged and k != 1
+        col = DAMAGE_SCORCH if dead else glow
+        m.prism(cx, cy, 5.4, 10.2, 1.5, dim(hull, 0.5), sides=6, top=dim(hull, 0.4), order=1, shadow=False)
+        m.prism(cx + 0.5 * math.cos(a), cy + 0.5 * math.sin(a), 6.0, 9.6, 0.95, col, sides=6, top=col, order=2,
+                shadow=False, accent=not dead)
+    # Heat-sink blocks on the far side of the cap, a cable trunk to the plinth edge.
+    for (bx, by) in ((5.0, 3.5), (3.5, 5.0)):
+        m.box(bx - 1.2, by - 1.2, 12.6, bx + 1.2, by + 1.2, 15.2, dim(hull, 0.35), top=dim(hull, 0.15), shadow=False)
+    m.box(-12, -1.2, 2.2, -8.5, 1.2, 3.6, LEGACY_GRAY_DARK, top=dim(hull, 0.3), order=1, shadow=False)
+    shrub(m, 9.5, -9.5, 2.2, r=2.1)
+    tuft(m, -10.5, 9.5, 2.2)
+    tuft(m, -10.5, -10.5, 2.2)
     return m
 
 
@@ -1698,13 +1702,33 @@ def sgwnd_mesh(damaged=False, spin=0.0):
     return m
 
 
-def sghyd_mesh(damaged=False):
-    """Hydrogen Plant: two hardened storage cylinders side by side, an
-    electrolyser skid at the near corner, and a PV canopy at the back."""
+HYD_VAPOUR = ((236, 236, 236), (208, 208, 208), (180, 180, 180))
+
+
+def _pipe_light(m, a, b, t, col):
+    """A bright slug riding a pipe from a to b at fraction t (0..1)."""
+    x, y, z = (a[i] + (b[i] - a[i]) * t for i in range(3))
+    m.box(x - 1.25, y - 1.25, z - 1.25, x + 1.25, y + 1.25, z + 1.25, col, top=lit(col, 0.2), order=2, shadow=False, accent=True)
+
+
+def sghyd_mesh(damaged=False, pump=0, vent=0, lamp=True):
+    """Hydrogen Plant (issue #150): the two hardened storage cylinders stay --
+    they are the silhouette -- with an electrolyser hall under a solar roof
+    at the back in place of the small canopy, and the plant now works: a
+    slug of light runs down each feed pipe into the electrolyser, the pump
+    flywheel on the skid turns (`pump`, 0-7), vapour climbs from the relief
+    vent on the left tank (`vent`, 0-7) and the skid lamp blinks."""
     m = Mesh()
     plinth(m, 27, live=not damaged)
     tank = PALE_STEEL if not damaged else mix(PALE_STEEL, DAMAGE_SCORCH, 0.25)
     pipe = SUN_GOLD if not damaged else RUST
+    hall = LEGACY_GRAY if not damaged else mix(LEGACY_GRAY, DAMAGE_SCORCH, 0.25)
+    # Electrolyser hall at the back, between the tanks, under a mono-pitch cell roof.
+    hx0, hy0, hx1, hy1, hz = 3.0, 3.0, 24.0, 24.0, 15.0
+    m.box(hx0, hy0, 2.2, hx1, hy1, hz, hall, top=dim(hall, 0.2))
+    m.poly(((hx0, hy1, hz), (hx0, hy0, hz), (hx0, hy1, hz + 5.0)), hall)
+    pv_field(m, (hx0 - 0.6, hy0 - 0.8, hz + 0.3), (hx1 + 0.4, hy0 - 0.8, hz + 0.3), (hx1 + 0.4, hy1, hz + 5.3), (hx0 - 0.6, hy1, hz + 5.3),
+             cols=4, rows=3, order=1, burnt=damaged)
     for k, (cx, cy) in enumerate(((-11, 11), (11, -11))):
         r = 9
         m.prism(cx, cy, 2.2, 4.6, r + 1.4, dim(CONCRETE, 0.1), sides=12, top=lit(CONCRETE, 0.1))
@@ -1715,56 +1739,138 @@ def sghyd_mesh(damaged=False):
             dome(m, cx, cy, 24.0, r, tank, steps=5)
         else:
             m.prism(cx, cy, 24.0, 25.2, r * 0.8, dim(tank, 0.45), sides=12, top=DAMAGE_SCORCH, shadow=False)
-    m.strut((-15, 15, 22), (-15, 15, 33), 0.9, STEEL, cap=lit(STEEL, 0.3))
+    # Relief vent on the left tank, and its vapour.
+    vx, vy, vtop = -15.0, 15.0, 32.0 if not damaged else 27.0
+    m.strut((vx, vy, 22), (vx, vy, vtop), 0.9, STEEL, cap=lit(STEEL, 0.3))
+    if not damaged and vent is not None:
+        for j in range(3):
+            age = (vent + j * 8 / 3) % 8
+            if age > 6.6:
+                continue
+            z = vtop + 0.4 + age * 0.75
+            rr = 1.0 + age * 0.3 if age < 4.5 else 2.35 - (age - 4.5) * 0.7
+            col = HYD_VAPOUR[0 if age < 2.5 else (1 if age < 4.5 else 2)]
+            m.prism(vx + age * 0.5, vy - age * 0.25, z, z + rr * 0.9, rr, col, sides=7, top=lit(col, 0.1), order=5, shadow=False)
+    # Electrolyser skid at the centre front: cell stacks, feed pipes, pump.
     m.box(-9, -9, 2.2, 9, 9, 3.4, dim(CONCRETE, 0.05), top=lit(CONCRETE, 0.12), shadow=False)
     m.box(-7, -7, 3.4, 7, 7, 10.5, STEEL, top=lit(STEEL, 0.2))
     for i in range(3):
         m.box(-5.5 + i * 4, -5, 10.5, -3 + i * 4, 5, 13.5, PANEL_BLUEBLACK, top=lit(PANEL_BLUEBLACK, 0.3))
-    m.box(-6.8, -7.4, 5.5, 6.8, -6.9, 7.5, pipe, top=pipe, order=1, shadow=False, accent=not damaged)
-    m.strut((-11, 11, 16), (0, 0, 16), 0.9, pipe, accent=not damaged)
-    m.strut((11, -11, 16), (0, 0, 16), 0.9, pipe, accent=not damaged)
+    m.box(-6.8, -7.4, 5.5, 2.5, -6.9, 7.5, pipe, top=pipe, order=1, shadow=False, accent=not damaged)
+    wall_lamp(m, 5.0, -7.5, 8.2, lamp and not damaged)
+    feeds = (((-11, 11, 16), (0, 0, 16)), ((11, -11, 16), (0, 0, 16)))
+    for a, b in feeds:
+        m.strut(a, b, 0.9, pipe, accent=not damaged)
     m.strut((0, 0, 13.5), (0, 0, 16.5), 0.9, pipe, cap=lit(pipe, 0.3), accent=not damaged)
-    m.strut((12, 12, 2.2), (12, 12, 8), 0.6, PALE_STEEL)
-    m.strut((22, 22, 2.2), (22, 22, 8), 0.6, PALE_STEEL)
-    m.quad((8, 16, 8), (18, 26, 8), (26, 18, 10.5), (16, 8, 10.5), lit(PANEL_BLUEBLACK, 0.3), order=2)
-    # Planted strip along the near-left of the plot, ivy on the electrolyser
-    # skid, a tree at the near-right corner (issue #108).
+    if not damaged:
+        for a, b in feeds:
+            _pipe_light(m, a, b, 0.25 + 0.6 * ((pump % 4) / 4.0), lit(SUN_GOLD, 0.45))
+    # Pump flywheel on the skid's lit face.
+    fc = (-7.5, 1.5, 7.0)
+    tilted_disc(m, fc[0], fc[1], fc[2], 3.0, (-1, 0, 0), lit(STEEL, 0.5), inner=LEGACY_GRAY_DARK, sides=12, order=3)
+    a = math.radians(pump * 45.0 if not damaged else 20.0)
+    sp = Flat((236, 236, 236))
+    m.strut((fc[0] - 0.5, fc[1] - 2.4 * math.cos(a), fc[2] - 2.4 * math.sin(a)),
+            (fc[0] - 0.5, fc[1] + 2.4 * math.cos(a), fc[2] + 2.4 * math.sin(a)), 0.55, sp, cap=sp, order=5, shadow=False)
+    # Planted strip along the near-left of the plot, a tree at the near-right corner (issue #108).
     bed(m, -23.5, -23.5, -11.5, -10.5, 2.2, lowcap=1.3, salt=12)
     shrub(m, -19, -19, 2.8, r=2.8)
     tuft(m, -14, -21, 2.8)
     tuft(m, -21, -13, 2.8)
-    vines(m, -7, -5, 5, 3.4, 8.0, salt=13)
     tree(m, 22, -22, 2.2, h=8.0, r=4.5)
     shrub(m, 14, -22, 2.2, r=2.0)
     return m
 
 
+_VLT_BODY = dim(PALE_STEEL, 0.06)       # container shell
+_VLT_ROOF = 11.0
+
+
 def sgvlt_mesh(damaged=False, charge=SGVLT_STAGES - 1):
-    """Battery Bank at charge level `charge` (0..SGVLT_STAGES-1): two
-    containerised battery cabinets, the stored level read off a vertical
-    gauge on the lit face of the front one."""
+    """Battery Bank (second redesign, issue #151) at Reserve level `charge`
+    (0..SGVLT_STAGES-1): one huge battery. A pale ribbed casing standing
+    lengthwise, a dark lid with two fat terminal posts (the near one in the
+    owner's colour) and a row of cell caps between them, and a team-coloured
+    band under the lid. No solar lid: it is a battery, not a generator. The
+    lit long side carries the Reserve gauge and, beside it, the narrow energy
+    column whose blue segments are the `energy` overlay. The cell caps'
+    chase light and the status lamp are the `pulse` overlay
+    (sgvlt_pulse_mesh): the body is a level strip and cannot animate."""
     m = Mesh()
     plinth(m, 13, live=not damaged)
-    skid = _VLT_SKID if not damaged else mix(_VLT_SKID, DAMAGE_SCORCH, 0.3)
-    m.box(0, 1, 2.2, 11, 12, 11, skid, top=lit(skid, 0.12))
-    m.box(-11, -10, 2.2, 1, 2, 12.5, skid, top=lit(skid, 0.12))
-    # Corrugation lines on the shaded faces, louvres on the lit one.
-    for i in range(3):
-        m.box(-9 + i * 3, -10.5, 4, -8.4 + i * 3, -9.9, 10.5, dim(skid, 0.3), top=dim(skid, 0.3), order=1, shadow=False)
-        m.box(2 + i * 3, 0.5, 4, 2.6 + i * 3, 1.1, 9.5, dim(skid, 0.3), top=dim(skid, 0.3), order=1, shadow=False)
-    gauge(m, -11, -8.5, 3.2, charge, total=SGVLT_STAGES - 1, pitch=1.05, width=5.0, live=not damaged)
-    # Sedum on the front cabinet's roof (clear of its cooling unit), a shrub
-    # and grasses in the yard beside it (issue #108).
-    green_roof(m, -10.5, -9.5, 0.5, 1.5, 12.5, salt=10, path=False,
-               keep=lambda x, y: (x + 6) ** 2 + (y + 4) ** 2 > 12)
-    shrub(m, 6.5, -6, 2.2, r=2.3)
-    tuft(m, 10, -2.5, 2.2)
-    tuft(m, 2.5, -8.5, 2.2)
-    # Cooling units on the roofs.
-    for (x, y) in ((-6, -4), (5.5, 6.5)):
-        m.prism(x, y, 12.5 if x < 0 else 11, (12.5 if x < 0 else 11) + 1.2, 2.4, PALE_STEEL, sides=8, top=dim(LEGACY_GRAY, 0.3), shadow=False)
+    body = _VLT_BODY if not damaged else mix(_VLT_BODY, DAMAGE_SCORCH, 0.3)
+    gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
+    x0, y0, x1, y1, z0, z1 = -6.0, -10.5, 6.5, 10.5, 3.0, _VLT_ROOF
+    m.box(x0 - 0.4, y0 - 0.4, 2.2, x1 + 0.4, y1 + 0.4, z0, LEGACY_GRAY_DARK, top=LEGACY_GRAY_DARK, shadow=False)
+    m.box(x0, y0, z0, x1, y1, z1, body, top=lit(body, 0.1))
+    # Lit face: gauge panel at the near end, cell divisions behind it.
+    m.box(x0 - 0.3, -10.0, 3.5, x0 + 0.1, -2.6, 10.3, PANEL_BLUEBLACK, order=1, shadow=False, top_face=False)
+    gauge(m, x0 - 0.3, -9.5, 3.7, charge, total=SGVLT_STAGES - 1, pitch=0.8, width=4.3, live=not damaged)
+    for i in range(SGVLT_STAGES - 1):
+        z = 3.7 + i * 0.8
+        m.box(x0 - 0.8, _VLT_ENERGY_Y[0], z, x0 - 0.2, _VLT_ENERGY_Y[1], z + 0.8 * 0.85, dim(LEGACY_GRAY_DARK, 0.15),
+              top=dim(LEGACY_GRAY_DARK, 0.15), order=3, shadow=False)
+    wall_ribs(m, "x", -2.4, 10.5, 3.3, 10.2, x0, dim(body, 0.32), pitch=3.2, width=0.6)
+    m.box(x0 - 0.45, 8.0, 7.6, x0 + 0.1, 9.4, 8.8, LAMP_OFF, order=2, shadow=False, top_face=False)
+    # Camera-right end: cell divisions too.
+    wall_ribs(m, "y", x0 + 0.8, x1 - 0.4, 3.3, 10.2, y0, dim(body, 0.32), pitch=3.2, width=0.6)
+    # Team band under the lid, on both faces the camera sees.
+    m.box(x0 - 0.3, y0, 10.4, x0 + 0.1, y1, z1, gold, order=2, shadow=False, top_face=False, accent=True)
+    m.box(x0, y0 - 0.3, 10.4, x1, y0 + 0.1, z1, gold, order=2, shadow=False, top_face=False, accent=True)
+    # Lid, terminals, cell caps.
+    lid = STEEL if not damaged else mix(STEEL, DAMAGE_SCORCH, 0.4)
+    m.box(x0 - 0.15, y0 - 0.15, z1, x1 + 0.15, y1 + 0.15, z1 + 1.3, dim(lid, 0.25), top=dim(lid, 0.1), order=2)
+    zt = z1 + 1.3
+    tx = _VLT_TERMINAL_X
+    m.prism(tx, _VLT_TERMINALS[0], zt, zt + 3.0, 2.3, gold, sides=10, top=gold, order=3, shadow=False, accent=True)
+    far = PALE_STEEL if not damaged else DAMAGE_SCORCH
+    m.prism(tx, _VLT_TERMINALS[1], zt, zt + (3.0 if not damaged else 1.2), 2.3, far, sides=10, top=lit(far, 0.2), order=3, shadow=False)
+    for y in _VLT_CAPS:
+        m.prism(tx, y, zt, zt + 0.9, 1.2, LAMP_OFF, sides=8, top=LAMP_OFF, order=3, shadow=False)
     if damaged:
-        m.box(2, 0.6, 5, 9, 1.2, 10, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=2, shadow=False)
+        m.box(x0 - 0.4, 1.5, 4.5, x0 + 0.1, 8, 9.5, DAMAGE_SCORCH, order=3, shadow=False, top_face=False)
+    shrub(m, -10, 8.5, 2.2, r=2.0)
+    tuft(m, -10.5, 2.5, 2.2)
+    tuft(m, 10.5, -10.5, 2.2)
+    return m
+
+
+VLT_PULSE_FRAMES = 8
+_VLT_ENERGY_Y = (-4.5, -2.9)
+_VLT_TERMINAL_X = 0.25
+_VLT_TERMINALS = (-7.0, 7.0)
+_VLT_CAPS = (-2.9, 0.0, 2.9)
+# Exact stock-palette blues (temperat.pal 193 / 194), outside the water
+# rotation (96-102) and nowhere near the remap ramp.
+ENERGY_BLUE = (124, 188, 240)
+ENERGY_BLUE_DEEP = (68, 148, 228)
+
+
+def sgvlt_energy_mesh(level=0):
+    """Battery Bank energy overlay at `level` (0..SGVLT_STAGES-1): the lowest
+    `level` segments of the narrow column lit blue, the top lit one paler.
+    Frame 0 is empty. Fixed colours only -- blue is energy, the owner's
+    colour stays on the Reserve gauge beside it."""
+    m = Mesh()
+    for i in range(level):
+        z = 3.7 + i * 0.8
+        col = Flat(ENERGY_BLUE if i == level - 1 else ENERGY_BLUE_DEEP)
+        m.box(-6.0 - 0.8, _VLT_ENERGY_Y[0], z, -6.0 - 0.2, _VLT_ENERGY_Y[1], z + 0.8 * 0.85, col, top=col, order=3, shadow=False)
+    return m
+
+
+def sgvlt_pulse_mesh(phase=0):
+    """Battery Bank idle overlay: a light running along the three cell caps
+    on the lid (one cap a frame, then a dark beat) and the green 'online'
+    lamp on the lit face, on five frames and off three. Fixed colours only
+    -- an overlay sheet carries no remap-ramp pixels."""
+    m = Mesh()
+    zt = _VLT_ROOF + 1.3
+    k = phase % 4
+    if k < 3:
+        m.prism(_VLT_TERMINAL_X, _VLT_CAPS[k], zt, zt + 0.9, 1.2, Flat(WORK_LIGHT), sides=8, top=Flat(WORK_LIGHT), order=4, shadow=False)
+    lamp = WORK_LIGHT if phase < 5 else LAMP_OFF
+    m.box(-6.5, 8.0, 7.6, -5.9, 9.4, 8.8, Flat(lamp), order=2, shadow=False, top_face=False)
     return m
 
 
@@ -1787,39 +1893,71 @@ def _rcyd_scrap_col(x, y):
     return lit(LEGACY_GRAY, 0.08)
 
 
+_RCY_HEAP = (-1.5, -1.5)                # heap centre in the bay
+_RCY_BEAM = ((-10.0, 10.0), (10.0, -10.0), 16.0)   # gantry posts (left, right) and beam height
+RCYD_CRANE_FRAMES = 8
+
+
 def rcyd_mesh(damaged=False, charge=RCYD_STAGES - 1):
-    """Recycling Depot holding `charge` of scrap (0..RCYD_STAGES-1): an open
-    canopy bay with the heap growing under it, shredder cabinet and stack at
-    the back, and a fill gauge on the cabinet."""
+    """Recycling Depot (issue #150) holding `charge` of scrap
+    (0..RCYD_STAGES-1): an open scrap bay walled on its two far sides, the
+    heap growing in it, under a gantry crane whose team-coloured beam spans
+    the plot from left to right. The trolley's cable and magnet are the
+    `crane` overlay (rcyd_crane_mesh) -- the body is a fill-level strip and
+    cannot animate. The near corner, where the dock tile is, stays open."""
     m = Mesh()
     plinth(m, 13, live=not damaged)
-    shell = _RCY_HALL if not damaged else mix(_RCY_HALL, DAMAGE_SCORCH, 0.3)
-    for (x, y) in ((-10, -9), (10, -9), (-10, 9), (10, 9)):
-        m.strut((x, y, 2.2), (x, y, 12.5), 0.7, shell, cap=lit(shell, 0.2))
-    m.box(4, 3, 2.2, 11, 11, 9, shell, top=lit(shell, 0.15))
-    m.prism(9, 9, 9, 15, 1.0, STEEL, sides=6, top=lit(STEEL, 0.3), shadow=False)
-    gauge(m, 4, 4.5, 3.0, charge, total=RCYD_STAGES - 1, pitch=0.7, width=4.0, live=not damaged)
-    # The heap: a stack of scrap plates, footprint and height following the fill level.
+    wall = lit(CONCRETE, 0.3) if not damaged else mix(CONCRETE, DAMAGE_SCORCH, 0.3)
+    gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
+    # Bay floor and the two far walls.
+    m.box(-11, -11, 2.2, 11, 11, 2.5, LEGACY_GRAY_DARK, top=dim(CONCRETE, 0.25), shadow=False)
+    m.box(-11, 9.3, 2.2, 11, 11, 7.0, wall, top=lit(wall, 0.15))
+    m.box(9.3, -11, 2.2, 11, 9.3, 7.0, wall, top=lit(wall, 0.15))
+    # Control cabin with a solar lid in the back corner.
+    m.box(3.5, 3.5, 2.5, 9.3, 9.3, 10.0, LEGACY_GRAY, top=dim(LEGACY_GRAY, 0.2))
+    pv_field(m, (3.1, 3.1, 10.3), (9.7, 3.1, 10.3), (9.7, 9.7, 11.6), (3.1, 9.7, 11.6), cols=2, rows=2, order=1, burnt=damaged)
+    m.box(4.6, 3.1, 6.2, 8.2, 3.6, 8.6, PV_CELL_DARK, order=1, shadow=False, top_face=False)
+    # The heap: stacked scrap plates, footprint and height following the fill level.
+    hx, hy = _RCY_HEAP
     if charge > 0:
-        layers = (charge + 1) // 2
-        for k in range(layers):
-            r = 2.5 + charge * 0.75 - k * 1.5
+        for k in range((charge + 1) // 2):
+            r = 2.4 + charge * 0.62 - k * 1.45
             if r <= 1.2:
                 break
-            m.prism(-4, -3, 2.2 + k * 1.6, 2.2 + (k + 1) * 1.6, r, _scrap_tone(k + charge), sides=7,
-                    top=_scrap_tone(k + charge + 2), phase=k * 0.4, shadow=(k == 0))
-    # Sedum on the canopy roof (clear of the stack), weeds outside the posts (issue #108).
+            m.prism(hx, hy, 2.5 + k * 1.5, 2.5 + (k + 1) * 1.5, r, _scrap_tone(k + charge), sides=7,
+                    top=_scrap_tone(k + charge + 2), phase=k * 0.4, shadow=False)
+    # Gantry: two posts, the beam, the trolley.
+    (lx, ly), (rx, ry), bz = _RCY_BEAM
+    post = lit(STEEL, 0.35)
+    m.strut((lx, ly, 7.0), (lx, ly, bz), 0.9, post, shadow=False)
     if not damaged:
-        m.box(-12, -11, 12.5, 12, 11, 13.8, shell, top=lit(shell, 0.25), shadow=False)
-        green_roof(m, -11.5, -10.5, 11.5, 10.5, 13.8, salt=11,
-                   keep=lambda x, y: (x - 9) ** 2 + (y - 9) ** 2 > 6)
+        m.strut((rx, ry, 7.0), (rx, ry, bz), 0.9, post, shadow=False)
+        m.strut((lx, ly, bz), (rx, ry, bz), 1.2, gold, cap=gold, order=3, shadow=False, accent=True)
+        m.box(-1.8, -1.8, bz - 1.9, 1.8, 1.8, bz + 1.5, LEGACY_GRAY_DARK, top=dim(LEGACY_GRAY, 0.2), order=4, shadow=False)
     else:
-        m.box(-12, -11, 12.5, 3, 11, 13.8, shell, top=lit(shell, 0.25), shadow=False)
-        m.quad((3, -11, 12.5), (12, -11, 5), (12, 11, 5), (3, 11, 12.5), dim(shell, 0.3), order=1)
-        green_roof(m, -11.5, -10.5, 2.5, 10.5, 13.8, salt=11)
-    shrub(m, 11.5, -11.2, 2.2, r=1.8)
-    tuft(m, -11.8, 3, 2.2)
-    tuft(m, 11.8, -4, 2.2)
+        m.strut((rx, ry, 7.0), (rx, ry, 11.0), 0.9, post, shadow=False)
+        m.strut((lx, ly, bz), (lx + 8, ly - 8, bz - 5), 1.2, gold, cap=gold, order=3, shadow=False, accent=True)
+        m.box(9.0, -6, 3, 9.4, 2, 6.4, DAMAGE_SCORCH, order=2, shadow=False, top_face=False)
+    shrub(m, 11.6, -11.6, 2.2, r=1.7)
+    tuft(m, -11.8, 6, 2.2)
+    tuft(m, -6.5, -11.8, 2.2)
+    return m
+
+
+def rcyd_crane_mesh(phase=0):
+    """Recycling Depot idle overlay: the crane's cable and magnet. Four
+    frames down to the heap empty, four back up with a plate on the magnet.
+    Fixed colours only (an overlay sheet carries no remap-ramp pixels)."""
+    m = Mesh()
+    bz = _RCY_BEAM[2]
+    drop = (0.0, 0.4, 0.8, 1.0, 1.0, 0.7, 0.35, 0.05)[phase % RCYD_CRANE_FRAMES]
+    z = bz - 3.4 - drop * 4.4
+    cable = Flat((40, 40, 40))
+    m.box(-0.45, -0.45, z + 1.0, 0.45, 0.45, bz - 1.9, cable, order=5, shadow=False, top_face=False)
+    m.prism(0, 0, z, z + 1.1, 2.3, LEGACY_GRAY_DARK, sides=8, top=lit(LEGACY_GRAY, 0.3), order=6, shadow=False)
+    if phase % RCYD_CRANE_FRAMES >= 4:
+        col = _scrap_tone(phase)
+        m.prism(0.2, -0.2, z - 0.9, z, 1.9, col, sides=5, top=col, phase=0.6, order=5, shadow=False)
     return m
 
 
@@ -2538,22 +2676,6 @@ FAULT_RED = (204, 0, 0)             # palette 233
 LAMP_OFF = dim(LEGACY_GRAY, 0.2)    # an unlit lamp: plain dark grey, nowhere near the gold ramp
 
 
-def rcyd_smoke_mesh(phase=0):
-    """Recycling Depot stack puffs: three puffs at staggered ages rising from
-    the shredder stack and drifting downwind. Opaque greys shrinking to
-    nothing rather than a fade -- indexed alpha is 1-bit."""
-    m = Mesh()
-    for j in range(3):
-        age = (phase + j * 8 / 3) % 8
-        if age > 6.5:
-            continue
-        z = 15.3 + age * 1.1
-        r = 0.8 + age * 0.22 if age < 4.5 else 1.8 - (age - 4.5) * 0.45
-        col = (196, 196, 196) if age < 2.5 else ((160, 160, 160) if age < 4.5 else (124, 124, 124))
-        m.prism(9 + age * 0.3, 9 + age * 0.15, z, z + r * 0.9, r, col, sides=6, top=lit(col, 0.15), shadow=False)
-    return m
-
-
 def sgdai_strained_mesh(phase=0, damaged=False):
     """grid-strained overlay for the Datacenter: the green data line goes
     amber and the mast beacon blinks amber over the body's own team-colour
@@ -2680,7 +2802,7 @@ ANIM = {
     "sgdrn": ([dict(chase=i) for i in range(8)], [dict(damaged=True)]),
     # Amber status pips flicker, Tick 150.
     "sgcry": ([dict(flicker=i) for i in range(8)], [dict(damaged=True)]),
-    # The arc between the terminals flickers, Tick 120.
+    # The core slits and vent ring pulse dim to bright and back, Tick 120 (issue #150).
     "sgrel": ([dict(arc=i) for i in range(6)], [dict(damaged=True)]),
     # The intake conveyor's cleats climb to the sorting tower, Tick 100 (issue #126);
     # the damaged conveyor is broken and still.
@@ -2690,6 +2812,8 @@ ANIM = {
     # The barracks flags wave, ten frames at Tick 100 like the stock ones; the damaged flag is torn and still.
     "sgbarr": ([dict(flag_phase=i / 10, lamp=i < 6) for i in range(10)], [dict(damaged=True)]),
     "sgtent": ([dict(flag_phase=i / 10, lamp=i < 6) for i in range(10)], [dict(damaged=True)]),
+    # Hydrogen Plant (issue #150): pump flywheel, pipe lights, vapour and the skid lamp, Tick 120; damaged, all stop.
+    "sghyd": ([dict(pump=i, vent=i, lamp=i < 5) for i in range(8)], [dict(damaged=True)]),
     # The Arc Pylon's sheet (idle corona, charge, damaged idle, damaged charge) is assembled in main().
 }
 
@@ -2938,14 +3062,15 @@ def sgdra_prod_mesh(phase=0):
 
 
 def rcyd_dock_mesh(phase=0):
-    """Recycling Depot with a Hauler docked: scrap plates arc from the bay's
-    near edge into the heap, three in flight at staggered ages."""
+    """Recycling Depot with a Hauler docked: scrap plates arc from the dock
+    corner into the bay, three in flight at staggered ages."""
     m = Mesh()
+    hx, hy = _RCY_HEAP
     for k in range(3):
         t = ((phase + k * DOCK_FRAMES / 3) % DOCK_FRAMES) / DOCK_FRAMES
-        x = -11 + 7 * t
-        y = -12 + 9 * t
-        z = 5.5 + 2.5 * t + 6.0 * t * (1 - t)
+        x = -12.5 + (hx - 2.5 + 12.5) * t
+        y = -12.5 + (hy - 2.5 + 12.5) * t
+        z = 5.0 + 1.5 * t + 6.0 * t * (1 - t)
         r = 1.6 - 0.3 * k
         col = (lit(LEGACY_GRAY, 0.28), RUST, lit(LEGACY_GRAY, 0.45))[k]
         m.prism(x, y, z, z + 0.7, r, col, sides=5, top=lit(col, 0.3), phase=t * 3.0, shadow=False)
@@ -4744,11 +4869,15 @@ def main():
     save_pngsheet(overlay_sheet(door, dw, dh, "sgweapdoor"), "sgweapdoor.png", dw, dh, len(door), indexed=True)
 
     # Idle overlays (issue #109), drawn over the body by WithIdleOverlay:
-    # the Depot's stack puffs, and the grid-strained lamps on the three
+    # the Depot's crane, and the grid-strained lamps on the three
     # buildings that consume that condition. `strained` frames first, then
     # the `damaged-strained` variant where the damaged body differs.
-    smoke = [_mesh_frame("1x1", rcyd_smoke_mesh, phase=i) for i in range(8)]
-    save_pngsheet(indexed_strip(smoke, None, SG1x1_W, SG1x1_H), "rcydsmoke.png", SG1x1_W, SG1x1_H, len(smoke), indexed=True)
+    pulse = [_mesh_frame("1x1", sgvlt_pulse_mesh, phase=i) for i in range(VLT_PULSE_FRAMES)]
+    save_pngsheet(overlay_sheet(pulse, SG1x1_W, SG1x1_H, "sgvltpulse"), "sgvltpulse.png", SG1x1_W, SG1x1_H, len(pulse), indexed=True)
+    energy = [_mesh_frame("1x1", sgvlt_energy_mesh, level=i) for i in range(SGVLT_STAGES)]
+    save_pngsheet(overlay_sheet(energy, SG1x1_W, SG1x1_H, "sgvltenergy"), "sgvltenergy.png", SG1x1_W, SG1x1_H, len(energy), indexed=True)
+    crane = [_mesh_frame("1x1", rcyd_crane_mesh, phase=i) for i in range(RCYD_CRANE_FRAMES)]
+    save_pngsheet(overlay_sheet(crane, SG1x1_W, SG1x1_H, "rcydcrane"), "rcydcrane.png", SG1x1_W, SG1x1_H, len(crane), indexed=True)
     for name, fn, dmg_frames in (("sgdai", sgdai_strained_mesh, 1), ("sgcry", sgcry_strained_mesh, 4)):
         fam = MESHES[name][0]
         w, h, _half = FAM[fam]

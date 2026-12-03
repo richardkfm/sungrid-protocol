@@ -312,7 +312,7 @@ Rules that are easy to break:
   `ImageName` is caught by nothing (it throws on first draw), and nor is a missing Fluent key - `--check-yaml` only
   checks Fluent syntax. The old `battery` region is unused but kept so the sheet stays byte-identical around it.
 
-Not verified live; the bank's sprite still shows ore-storage fill, not charge (follow-up).
+Not verified live. Since issue #151 the bank's sprite shows both: `WithReserveLevelSpriteBody` drives the gold gauge from the Vault's Reserve (stock storage fill while Grid Reserve is off) and `WithChargeLevelOverlay` lights the blue `energy` column from `PowerStorage.Charge`, hidden while the cycle is off.
 
 ### Wreck salvage and the Hauler Drone
 
@@ -672,6 +672,21 @@ is the regression check.
     own footprint/terrain/ring check is the only guard - and a Lua script's actor ids and named-actor globals are not
     checked by anything here either (`make check-scripts` is syntax only), so grep them against the rules and the map.
 
+30. **The roster redesign runs in owner-approved batches of five (issue #150).** The package: B1 drones and bays
+    (Hauler, Recon, Strike, Drone Bay, Aerial Fab), B2 economy (Battery Bank, Depot, Relay, Wind Turbine, Hydrogen
+    Plant), B3 tech (Cryptominer, Datacenter, Sensor Array, Shelter, Seed Vault), B4 combat (both turrets, Disruptor
+    Trooper, both Solar Arrays); the Yard, Refinery, War Factory, barracks, Arc Pylon, MCV and Ore Truck are the
+    reference standard and stay. The owner wants new designs, asked about before drawing, and reviews each batch as an
+    **animated before/after GIF** (old side from `git show HEAD:`, overlays composited, fill stages cycling) before
+    anything is committed; only what is approved ships, the rest waits for notes. Photographic cameos stay. B2 is done:
+    Battery Bank (issue #151, the owner's second note: one huge battery with terminal posts, no solar lid; `pulse` idle overlay, blue `energy` overlay), Recycling Depot (scrap bay under
+    a team-coloured gantry; the magnet is the `crane` idle overlay, which replaced `smoke`), Smart Grid Relay
+    (fuel-cell drum, pulsing accent slits), Hydrogen Plant (cylinders kept, hall with cell roof, animated in `ANIM`);
+    the Wind Turbine stays as it was at the owner's call. First drafts the owner turned down, so don't re-propose
+    them: Depot as hopper and shredder, Relay as transformer and mast, a taller turbine, spherical hydrogen tanks. Regenerating rewrites
+    about twenty unrelated sheets by a handful of pixels here (library drift, as with `harv*.png`) - restore every
+    sheet you did not mean to change from git.
+
 ### What can and can't be verified in this environment
 
 **A build environment is obtainable in a fresh session — set one up rather than assuming you can't
@@ -779,8 +794,8 @@ widely, including `.lua`, when removing an actor).
   Still open: `ARCT`'s head has no firing-flash state (issue #110 made the discharge itself leave the electrodes and
   the owner declined a `WithTurretAttackAnimation` pass on top); the drones have no separate
   slow-rotor state while landed (deliberate — a second 128-frame sheet and a pair of conditional sprite
-  bodies for a state a 15px drone barely occupies); the arrays, Hydrogen Plant, Fab Bay, Battery Bank
-  and the greenery are static by choice.
+  bodies for a state a 15px drone barely occupies); the arrays, the Fab Bay and the greenery are static by
+  choice (the Hydrogen Plant and the Battery Bank move since issue #150).
 - **Terrain scenery on the other 72 maps** — issue #122 placed the six pieces on the three maps testers play; the rest is a map-by-map job. Issue #131 put stock villages and towns on the 22 four-to-six-player maps that had the fewest houses with `bits/place_villages.py` (a committed, deterministic placer that resolves terrain from `map.bin` plus the tileset templates and footprints from the rules; lanes stay open, every house keeps a one-cell ring clear of trees); the Sungrid pieces stay off those villages until seen live. Issue #133 added four maps made for the mod with `--generate-map` plus villages and Scrap fields (`bits/paint_scrap.py`); the remaining ported maps and Scrap fields on them are still open.
 - **Phase 7 proper** — the rest of the unit sprites after issue #121's MCV / Ore Truck / rifleman (the tanks, then JEEP/APC/ARTY/V2RL, per `docs/VISUAL_PROPOSALS.md` B7), voices, announcer, in-game music.
 - **Issue #60** — consolidating European sub-factions into an EU faction (and Iran et al. into a

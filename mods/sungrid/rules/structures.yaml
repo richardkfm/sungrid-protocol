@@ -1382,6 +1382,16 @@ SILO:
 		UseDeathTypeSuffix: false
 	RenderSprites:
 		Image: sgvlt
+	# Cell-cap chase light and status lamp. An overlay, not body frames: the
+	# body is WithReserveLevelSpriteBody's level strip.
+	WithIdleOverlay@PULSE:
+		Sequence: pulse
+		RequiresCondition: !build-incomplete
+	# Charge readout (Sun Cycle): the blue column beside the Reserve gauge.
+	# Hidden by the trait itself while the cycle is off.
+	WithChargeLevelOverlay:
+		Sequence: energy
+		RequiresCondition: !build-incomplete
 	Selectable:
 		Bounds: 1024, 1024
 	Buildable:
@@ -1413,7 +1423,9 @@ SILO:
 	WithBuildingBib:
 		HasMinibib: true
 	-WithSpriteBody:
-	WithResourceLevelSpriteBody:
+	# The gauge shows the Reserve this bank holds (issue #151); with Grid Reserve
+	# off it falls back to the stock storage fill.
+	WithReserveLevelSpriteBody:
 		Sequence: stages
 	StoresPlayerResources:
 		Capacity: 3000
@@ -1483,7 +1495,7 @@ SILO:
 
 RCYD:
 	Inherits: ^Building
-	# Stack puffs (docs/BACKLOG.md issue #109). An overlay, not body frames:
+	# The crane's cable and magnet (docs/BACKLOG.md issue #150). An overlay, not body frames:
 	# the body is WithResourceLevelSpriteBody's fill-level strip.
 	# Scrap tipping into the bay while a Hauler is docked (docs/BACKLOG.md issue #125).
 	WithDockedOverlay:
@@ -1491,8 +1503,8 @@ RCYD:
 	WithDeathAnimation:
 		DeathSequence: dead
 		UseDeathTypeSuffix: false
-	WithIdleOverlay@SMOKE:
-		Sequence: smoke
+	WithIdleOverlay@CRANE:
+		Sequence: crane
 		RequiresCondition: !build-incomplete
 	RenderSprites:
 		Image: rcyd
