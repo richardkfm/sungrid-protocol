@@ -6222,3 +6222,40 @@ Debug `-warnaserror` build. At the owner's call this is fixed with a fifth engin
 
 **Files:** `rules/world.yaml`, `rules/ai.yaml`, `mod.config`; `CHANGELOG.md`, `CLAUDE.md`, `docs/GAME_MODES.md`,
 `docs/BETA_TESTING.md`, `docs/ENERGY_BALANCE.md`, `README.md`.
+
+### 150. Roster redesign package, batch 2 (economy): the Battery Bank as a battery container
+
+**Request.** The owner asked for a second review of every Sungrid-designed building and unit, a redesign package in
+batches of five, a question before each redesign starts, and animated previews. The review sorted the 31 actors into
+a reference standard that stays (Construction Yard, Refinery, War Factory, both barracks, Arc Pylon, MCV, Ore Truck)
+and four batches: B1 drones and their bays (Hauler, Recon, Strike, Drone Bay, Aerial Fab), B2 economy (Battery Bank,
+Recycling Depot, Smart Grid Relay, Wind Turbine, Hydrogen Plant), B3 tech (Cryptominer, Datacenter, Sensor Array,
+Shelter, Seed Vault), B4 combat (both turrets, Disruptor Trooper, both Solar Arrays). The owner chose B2 first, new
+designs rather than touch-ups, review by animated before/after sheet, and photographic cameos kept.
+
+**Shipped from B2: the Battery Bank only.** All five were drafted; the owner approved the Battery Bank as drawn. The
+other four (Depot as hopper and shredder, Relay as transformer and mast, a taller Wind Turbine on the `pylon` frame,
+Hydrogen Plant as hall and spherical tanks) are drafts awaiting the owner's notes and are not in this change.
+
+**Why it changed.** The old sheet was two green-grey cabinets under a sedum roof: at 1x it read as a mossy cube, and
+the gauge that carries the Reserve level was a 5-unit strip on a dark-green face. This is the building a Grid Reserve
+match is decided on, and opponents need to read how full it is.
+
+**Change.**
+- `bits/gen_concept_art.py` `sgvlt_mesh()`: one white grid-scale container standing lengthwise, so its long side is
+  the lit face. That face carries the gauge - eight team-colour segments on a dark panel, a third wider than before -
+  then door seams and handles; the camera-right end is a louvred grille; the roof has a `pv_field()` solar lid and a
+  fan housing. Damaged: scorched shell, burnt lid. Same 40x36 frame, 9 + 9 stages, so `stages:` is untouched, and
+  the build-up and derived wreck follow from the mesh.
+- `sgvlt_fan_mesh()` / `sgvltfan.png` (new, 8 frames): the fan's blade bar turning 45 degrees a frame and a green
+  'online' lamp, on five frames and off three. An overlay because the body is `WithResourceLevelSpriteBody`'s
+  fill strip (art rule 16); it goes through `overlay_sheet()`, so zero remap pixels is asserted.
+- `sequences/structures.yaml` `sgvlt: fan:` (Length 8, Tick 120); `rules/structures.yaml` `SILO`:
+  `WithIdleOverlay@FAN`, `RequiresCondition: !build-incomplete`.
+- The cameo stays the photographic one (owner's call, as in issue #107).
+
+**Review tooling.** The before/after sheets are animated GIFs composed from the shipped PNG sheets (old side from
+`git show HEAD:`), with overlays composited and fill stages cycling; they were sent to the owner and are not committed.
+
+**Files:** `bits/gen_concept_art.py`, `bits/sgvlt.png`, `bits/sgvltmake.png`, `bits/sgvltdead.png`,
+`bits/sgvltfan.png`, `sequences/structures.yaml`, `rules/structures.yaml`; `CHANGELOG.md`, `CLAUDE.md`.

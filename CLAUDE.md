@@ -672,6 +672,17 @@ is the regression check.
     own footprint/terrain/ring check is the only guard - and a Lua script's actor ids and named-actor globals are not
     checked by anything here either (`make check-scripts` is syntax only), so grep them against the rules and the map.
 
+30. **The roster redesign runs in owner-approved batches of five (issue #150).** The package: B1 drones and bays
+    (Hauler, Recon, Strike, Drone Bay, Aerial Fab), B2 economy (Battery Bank, Depot, Relay, Wind Turbine, Hydrogen
+    Plant), B3 tech (Cryptominer, Datacenter, Sensor Array, Shelter, Seed Vault), B4 combat (both turrets, Disruptor
+    Trooper, both Solar Arrays); the Yard, Refinery, War Factory, barracks, Arc Pylon, MCV and Ore Truck are the
+    reference standard and stay. The owner wants new designs, asked about before drawing, and reviews each batch as an
+    **animated before/after GIF** (old side from `git show HEAD:`, overlays composited, fill stages cycling) before
+    anything is committed; only what is approved ships, the rest waits for notes. Photographic cameos stay. Shipped so
+    far: the Battery Bank (white container, gauge on the lit long side, `fan` idle overlay). Regenerating rewrites
+    about twenty unrelated sheets by a handful of pixels here (library drift, as with `harv*.png`) - restore every
+    sheet you did not mean to change from git.
+
 ### What can and can't be verified in this environment
 
 **A build environment is obtainable in a fresh session — set one up rather than assuming you can't

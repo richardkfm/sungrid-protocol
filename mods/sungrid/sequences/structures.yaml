@@ -864,6 +864,13 @@ sgvlt:
 		Filename: sgvlt.png
 		Start: 9
 		Length: 9
+	# Roof fan and the 'online' lamp, drawn over the body by WithIdleOverlay:
+	# the body is a fill-level stage strip, so the motion has to be an overlay
+	# (the Depot's `smoke` works the same way).
+	fan:
+		Filename: sgvltfan.png
+		Length: 8
+		Tick: 120
 	make:
 		Filename: sgvltmake.png
 		Length: *

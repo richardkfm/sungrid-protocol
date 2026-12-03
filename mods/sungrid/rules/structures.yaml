@@ -1382,6 +1382,11 @@ SILO:
 		UseDeathTypeSuffix: false
 	RenderSprites:
 		Image: sgvlt
+	# Roof fan and status lamp. An overlay, not body frames: the body is
+	# WithResourceLevelSpriteBody's fill-level strip.
+	WithIdleOverlay@FAN:
+		Sequence: fan
+		RequiresCondition: !build-incomplete
 	Selectable:
 		Bounds: 1024, 1024
 	Buildable:
