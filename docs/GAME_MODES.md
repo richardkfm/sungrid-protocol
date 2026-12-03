@@ -386,7 +386,7 @@ the gap existed before it.
 
 No live match has been played with the cycle on - nothing here can run a client (see `CLAUDE.md`). Verified only by
 compiling, `--check-yaml` across every map, the interface checks and negative controls (issue #136 lists them).
-Open: the bank's sprite still shows ore-storage fill, not charge (needs a sprite body that reads `PowerStorage`);
+Since issue #151 the bank's sprite shows both Reserve (gold gauge) and charge (blue column). Open:
 no night art states (lamps on the arrays, dark panels - art rule 16 territory); an
 observer-scoreboard column; a "hit the banks before sunset" squad hook for the bots (`GrantConditionOnSunPhase` works
 on the Player actor and is ready for a `PreferredTargetCondition`); and every constant above is waiting on a playtest.
