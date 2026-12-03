@@ -852,7 +852,7 @@ sghyd:
 # for rcyd vs. the shared civilian oilb derrick).
 #
 # Frame layout is silo2.shp's: 9 charge stages, then 9 damaged charge stages,
-# which is what WithResourceLevelSpriteBody indexes into via `stages:` /
+# which is what WithReserveLevelSpriteBody indexes into via `stages:` /
 # `damaged-stages:`.
 sgvlt:
 	idle:
@@ -869,13 +869,18 @@ sgvlt:
 		Filename: sgvlt.png
 		Start: 9
 		Length: 9
-	# Roof fan and the 'online' lamp, drawn over the body by WithIdleOverlay:
-	# the body is a fill-level stage strip, so the motion has to be an overlay
-	# (the Depot's `crane` works the same way).
-	fan:
-		Filename: sgvltfan.png
+	# Cell-cap chase light and the 'online' lamp, drawn over the body by
+	# WithIdleOverlay: the body is a level strip, so the motion has to be an
+	# overlay (the Depot's `crane` works the same way).
+	pulse:
+		Filename: sgvltpulse.png
 		Length: 8
-		Tick: 120
+		Tick: 160
+	# The blue energy column beside the Reserve gauge, one frame per charge
+	# level (WithChargeLevelOverlay); frame 0 is empty.
+	energy:
+		Filename: sgvltenergy.png
+		Length: 9
 	make:
 		Filename: sgvltmake.png
 		Length: *

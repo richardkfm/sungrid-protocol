@@ -312,7 +312,7 @@ Rules that are easy to break:
   `ImageName` is caught by nothing (it throws on first draw), and nor is a missing Fluent key - `--check-yaml` only
   checks Fluent syntax. The old `battery` region is unused but kept so the sheet stays byte-identical around it.
 
-Not verified live; the bank's sprite still shows ore-storage fill, not charge (follow-up).
+Not verified live. Since issue #151 the bank's sprite shows both: `WithReserveLevelSpriteBody` drives the gold gauge from the Vault's Reserve (stock storage fill while Grid Reserve is off) and `WithChargeLevelOverlay` lights the blue `energy` column from `PowerStorage.Charge`, hidden while the cycle is off.
 
 ### Wreck salvage and the Hauler Drone
 
@@ -679,7 +679,7 @@ is the regression check.
     reference standard and stay. The owner wants new designs, asked about before drawing, and reviews each batch as an
     **animated before/after GIF** (old side from `git show HEAD:`, overlays composited, fill stages cycling) before
     anything is committed; only what is approved ships, the rest waits for notes. Photographic cameos stay. B2 is done:
-    Battery Bank (white container, gauge on the lit long side, `fan` idle overlay), Recycling Depot (scrap bay under
+    Battery Bank (issue #151, the owner's second note: one huge battery with terminal posts, no solar lid; `pulse` idle overlay, blue `energy` overlay), Recycling Depot (scrap bay under
     a team-coloured gantry; the magnet is the `crane` idle overlay, which replaced `smoke`), Smart Grid Relay
     (fuel-cell drum, pulsing accent slits), Hydrogen Plant (cylinders kept, hall with cell roof, animated in `ANIM`);
     the Wind Turbine stays as it was at the owner's call. First drafts the owner turned down, so don't re-propose

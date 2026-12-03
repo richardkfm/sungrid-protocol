@@ -1783,68 +1783,94 @@ def sghyd_mesh(damaged=False, pump=0, vent=0, lamp=True):
 
 
 _VLT_BODY = dim(PALE_STEEL, 0.06)       # container shell
-_VLT_FAN = (0.5, -6.2)                  # roof fan centre
-_VLT_ROOF = 13.2
+_VLT_ROOF = 11.0
 
 
 def sgvlt_mesh(damaged=False, charge=SGVLT_STAGES - 1):
-    """Battery Bank (redesign) at charge level `charge` (0..SGVLT_STAGES-1):
-    one grid-scale battery container, white, standing lengthwise so its long
-    side is the lit face. That face carries the charge gauge -- a tall column
-    on a dark panel, team-coloured, readable by an opponent -- and the door
-    seams; the roof carries a solar lid and the cooling fan, whose blades
-    and the status lamp are the `fan` overlay (sgvlt_fan_mesh): the body is a
-    fill-level strip and cannot animate."""
+    """Battery Bank (second redesign, issue #151) at Reserve level `charge`
+    (0..SGVLT_STAGES-1): one huge battery. A pale ribbed casing standing
+    lengthwise, a dark lid with two fat terminal posts (the near one in the
+    owner's colour) and a row of cell caps between them, and a team-coloured
+    band under the lid. No solar lid: it is a battery, not a generator. The
+    lit long side carries the Reserve gauge and, beside it, the narrow energy
+    column whose blue segments are the `energy` overlay. The cell caps'
+    chase light and the status lamp are the `pulse` overlay
+    (sgvlt_pulse_mesh): the body is a level strip and cannot animate."""
     m = Mesh()
     plinth(m, 13, live=not damaged)
     body = _VLT_BODY if not damaged else mix(_VLT_BODY, DAMAGE_SCORCH, 0.3)
+    gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
     x0, y0, x1, y1, z0, z1 = -6.0, -10.5, 6.5, 10.5, 3.0, _VLT_ROOF
     m.box(x0 - 0.4, y0 - 0.4, 2.2, x1 + 0.4, y1 + 0.4, z0, LEGACY_GRAY_DARK, top=LEGACY_GRAY_DARK, shadow=False)
     m.box(x0, y0, z0, x1, y1, z1, body, top=lit(body, 0.1))
-    # Lit face: gauge panel at the near end, door seams and handles behind it.
-    m.box(x0 - 0.3, -10.0, 3.5, x0 + 0.1, -2.6, 12.7, PANEL_BLUEBLACK, order=1, shadow=False, top_face=False)
-    gauge(m, x0 - 0.3, -9.5, 4.0, charge, total=SGVLT_STAGES - 1, pitch=1.03, width=6.4, live=not damaged)
-    wall_ribs(m, "x", -2.4, 10.5, 3.3, 12.9, x0, dim(body, 0.32), pitch=4.3, width=0.55)
-    for y in (0.6, 4.9):
-        m.box(x0 - 0.4, y, 6.6, x0 + 0.1, y + 0.9, 8.8, dim(body, 0.5), order=2, shadow=False, top_face=False)
-    m.box(x0 - 0.45, 8.0, 10.4, x0 + 0.1, 9.4, 11.6, LAMP_OFF, order=2, shadow=False, top_face=False)
-    # Camera-right end: a louvred grille.
-    m.box(x0 + 1.6, y0 - 0.35, 4.6, x1 - 1.6, y0 + 0.1, 11.2, dim(body, 0.55), order=1, shadow=False, top_face=False)
-    for z in (6.1, 8.0, 9.9):
-        m.box(x0 + 1.6, y0 - 0.5, z, x1 - 1.6, y0 + 0.1, z + 0.7, lit(body, 0.05), order=2, shadow=False, top_face=False)
-    # Roof: solar lid over the back two-thirds, fan housing at the near end.
-    pv_field(m, (x0 + 0.6, -1.2, z1 + 0.5), (x1 - 0.6, -1.2, z1 + 0.5), (x1 - 0.6, y1 - 0.5, z1 + 2.0), (x0 + 0.6, y1 - 0.5, z1 + 2.0),
-             cols=2, rows=3, order=2, burnt=damaged)
-    fx, fy = _VLT_FAN
-    m.prism(fx, fy, z1, z1 + 1.3, 3.6, dim(body, 0.3), sides=12, top=LEGACY_GRAY_DARK, order=2, shadow=False)
+    # Lit face: gauge panel at the near end, cell divisions behind it.
+    m.box(x0 - 0.3, -10.0, 3.5, x0 + 0.1, -2.6, 10.3, PANEL_BLUEBLACK, order=1, shadow=False, top_face=False)
+    gauge(m, x0 - 0.3, -9.5, 3.7, charge, total=SGVLT_STAGES - 1, pitch=0.8, width=4.3, live=not damaged)
+    for i in range(SGVLT_STAGES - 1):
+        z = 3.7 + i * 0.8
+        m.box(x0 - 0.8, _VLT_ENERGY_Y[0], z, x0 - 0.2, _VLT_ENERGY_Y[1], z + 0.8 * 0.85, dim(LEGACY_GRAY_DARK, 0.15),
+              top=dim(LEGACY_GRAY_DARK, 0.15), order=3, shadow=False)
+    wall_ribs(m, "x", -2.4, 10.5, 3.3, 10.2, x0, dim(body, 0.32), pitch=3.2, width=0.6)
+    m.box(x0 - 0.45, 8.0, 7.6, x0 + 0.1, 9.4, 8.8, LAMP_OFF, order=2, shadow=False, top_face=False)
+    # Camera-right end: cell divisions too.
+    wall_ribs(m, "y", x0 + 0.8, x1 - 0.4, 3.3, 10.2, y0, dim(body, 0.32), pitch=3.2, width=0.6)
+    # Team band under the lid, on both faces the camera sees.
+    m.box(x0 - 0.3, y0, 10.4, x0 + 0.1, y1, z1, gold, order=2, shadow=False, top_face=False, accent=True)
+    m.box(x0, y0 - 0.3, 10.4, x1, y0 + 0.1, z1, gold, order=2, shadow=False, top_face=False, accent=True)
+    # Lid, terminals, cell caps.
+    lid = STEEL if not damaged else mix(STEEL, DAMAGE_SCORCH, 0.4)
+    m.box(x0 - 0.15, y0 - 0.15, z1, x1 + 0.15, y1 + 0.15, z1 + 1.3, dim(lid, 0.25), top=dim(lid, 0.1), order=2)
+    zt = z1 + 1.3
+    tx = _VLT_TERMINAL_X
+    m.prism(tx, _VLT_TERMINALS[0], zt, zt + 3.0, 2.3, gold, sides=10, top=gold, order=3, shadow=False, accent=True)
+    far = PALE_STEEL if not damaged else DAMAGE_SCORCH
+    m.prism(tx, _VLT_TERMINALS[1], zt, zt + (3.0 if not damaged else 1.2), 2.3, far, sides=10, top=lit(far, 0.2), order=3, shadow=False)
+    for y in _VLT_CAPS:
+        m.prism(tx, y, zt, zt + 0.9, 1.2, LAMP_OFF, sides=8, top=LAMP_OFF, order=3, shadow=False)
     if damaged:
-        m.box(x0 - 0.4, 1.5, 4.5, x0 + 0.1, 8, 11, DAMAGE_SCORCH, order=3, shadow=False, top_face=False)
+        m.box(x0 - 0.4, 1.5, 4.5, x0 + 0.1, 8, 9.5, DAMAGE_SCORCH, order=3, shadow=False, top_face=False)
     shrub(m, -10, 8.5, 2.2, r=2.0)
     tuft(m, -10.5, 2.5, 2.2)
     tuft(m, 10.5, -10.5, 2.2)
     return m
 
 
-VLT_FAN_FRAMES = 8
+VLT_PULSE_FRAMES = 8
+_VLT_ENERGY_Y = (-4.5, -2.9)
+_VLT_TERMINAL_X = 0.25
+_VLT_TERMINALS = (-7.0, 7.0)
+_VLT_CAPS = (-2.9, 0.0, 2.9)
+# Exact stock-palette blues (temperat.pal 193 / 194), outside the water
+# rotation (96-102) and nowhere near the remap ramp.
+ENERGY_BLUE = (124, 188, 240)
+ENERGY_BLUE_DEEP = (68, 148, 228)
 
 
-def sgvlt_fan_mesh(phase=0):
-    """Battery Bank idle overlay: the roof fan's two-blade bar turning (45
-    degrees a frame, so the eight frames are two visual turns) and the green
-    'online' lamp on the door end, on five frames and off three. Fixed
-    colours only -- an overlay sheet carries no remap-ramp pixels."""
+def sgvlt_energy_mesh(level=0):
+    """Battery Bank energy overlay at `level` (0..SGVLT_STAGES-1): the lowest
+    `level` segments of the narrow column lit blue, the top lit one paler.
+    Frame 0 is empty. Fixed colours only -- blue is energy, the owner's
+    colour stays on the Reserve gauge beside it."""
     m = Mesh()
-    fx, fy = _VLT_FAN
-    z = _VLT_ROOF + 1.45
-    a = math.radians(phase * 45.0)
-    c, s = math.cos(a), math.sin(a)
-    def pt(al, ac):
-        return (fx + c * al - s * ac, fy + s * al + c * ac, z)
-    blade = (236, 236, 236)
-    m.poly((pt(-3.0, -0.7), pt(3.0, -0.7), pt(3.0, 0.7), pt(-3.0, 0.7)), Flat(blade), order=5)
-    m.prism(fx, fy, z, z + 0.3, 0.9, LEGACY_GRAY, sides=6, top=lit(LEGACY_GRAY, 0.2), order=6, shadow=False)
+    for i in range(level):
+        z = 3.7 + i * 0.8
+        col = Flat(ENERGY_BLUE if i == level - 1 else ENERGY_BLUE_DEEP)
+        m.box(-6.0 - 0.8, _VLT_ENERGY_Y[0], z, -6.0 - 0.2, _VLT_ENERGY_Y[1], z + 0.8 * 0.85, col, top=col, order=3, shadow=False)
+    return m
+
+
+def sgvlt_pulse_mesh(phase=0):
+    """Battery Bank idle overlay: a light running along the three cell caps
+    on the lid (one cap a frame, then a dark beat) and the green 'online'
+    lamp on the lit face, on five frames and off three. Fixed colours only
+    -- an overlay sheet carries no remap-ramp pixels."""
+    m = Mesh()
+    zt = _VLT_ROOF + 1.3
+    k = phase % 4
+    if k < 3:
+        m.prism(_VLT_TERMINAL_X, _VLT_CAPS[k], zt, zt + 0.9, 1.2, Flat(WORK_LIGHT), sides=8, top=Flat(WORK_LIGHT), order=4, shadow=False)
     lamp = WORK_LIGHT if phase < 5 else LAMP_OFF
-    m.box(-6.5, 8.0, 10.4, -5.9, 9.4, 11.6, Flat(lamp), order=2, shadow=False, top_face=False)
+    m.box(-6.5, 8.0, 7.6, -5.9, 9.4, 8.8, Flat(lamp), order=2, shadow=False, top_face=False)
     return m
 
 
@@ -4846,8 +4872,10 @@ def main():
     # the Depot's crane, and the grid-strained lamps on the three
     # buildings that consume that condition. `strained` frames first, then
     # the `damaged-strained` variant where the damaged body differs.
-    fan = [_mesh_frame("1x1", sgvlt_fan_mesh, phase=i) for i in range(VLT_FAN_FRAMES)]
-    save_pngsheet(overlay_sheet(fan, SG1x1_W, SG1x1_H, "sgvltfan"), "sgvltfan.png", SG1x1_W, SG1x1_H, len(fan), indexed=True)
+    pulse = [_mesh_frame("1x1", sgvlt_pulse_mesh, phase=i) for i in range(VLT_PULSE_FRAMES)]
+    save_pngsheet(overlay_sheet(pulse, SG1x1_W, SG1x1_H, "sgvltpulse"), "sgvltpulse.png", SG1x1_W, SG1x1_H, len(pulse), indexed=True)
+    energy = [_mesh_frame("1x1", sgvlt_energy_mesh, level=i) for i in range(SGVLT_STAGES)]
+    save_pngsheet(overlay_sheet(energy, SG1x1_W, SG1x1_H, "sgvltenergy"), "sgvltenergy.png", SG1x1_W, SG1x1_H, len(energy), indexed=True)
     crane = [_mesh_frame("1x1", rcyd_crane_mesh, phase=i) for i in range(RCYD_CRANE_FRAMES)]
     save_pngsheet(overlay_sheet(crane, SG1x1_W, SG1x1_H, "rcydcrane"), "rcydcrane.png", SG1x1_W, SG1x1_H, len(crane), indexed=True)
     for name, fn, dmg_frames in (("sgdai", sgdai_strained_mesh, 1), ("sgcry", sgcry_strained_mesh, 4)):

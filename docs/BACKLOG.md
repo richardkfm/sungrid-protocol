@@ -6281,3 +6281,25 @@ Plant - keep the cylinders and add life. All three redrafts were approved as dra
 
 **Files:** `bits/gen_concept_art.py`, `bits/sgvlt*.png`, `bits/rcyd*.png` (`rcydsmoke.png` -> `rcydcrane.png`),
 `bits/sgrel*.png`, `bits/sghyd.png`, `bits/sghydmake.png`, `sequences/structures.yaml`, `rules/structures.yaml`; `CHANGELOG.md`, `CLAUDE.md`.
+
+### 151. Battery Bank as one huge battery, with a real Reserve gauge and a blue energy readout
+
+**Status:** done, not verified in a live client. Owner's notes on issue #150's container: no solar panel, make it
+look like a huge battery, and show the charge the bank holds with Day/Night on, not only Reserve.
+
+- **Art** (`gen_concept_art.py`, `sgvlt_mesh`): pale ribbed casing, a dark lid with two terminal posts (the near one an
+  `accent` face, so it takes the owner's colour) and three cell caps, a team band under the lid; the solar lid and the
+  roof fan are gone. `sgvltfan.png` became `sgvltpulse.png` (`sgvlt_pulse_mesh`, 8 frames: a light running along the
+  cell caps, the green lamp blinking); `fan:` -> `pulse:`, `WithIdleOverlay@FAN` -> `@PULSE`.
+- **The gold gauge showed ore storage, not Reserve.** The body was the stock `WithResourceLevelSpriteBody`, which picks
+  its frame from the owner's `PlayerResources` fill. New `GridReserve/WithReserveLevelSpriteBody` reads
+  `GridReserveVault.CurrentReserve / ReserveCapacity` while the mode is on (new `GridReserveVault.ModeEnabled`) and falls
+  back to the stock fill when it is off. Any holding lights the first segment; only a full bank lights the last.
+- **Blue energy column** beside the gauge: dark slots in the body, lit segments in `sgvltenergy.png`
+  (`sgvlt_energy_mesh`, 9 frames, exact palette blues 193 / 194 - outside the water rotation 96-102 and off the remap
+  ramp). New `SunCycle/WithChargeLevelOverlay` picks the frame from `PowerStorage.Charge / FullCharge` and hides itself
+  while the Sun Cycle is off. Both traits are render-only and read no unsynced state into the simulation.
+- **Checks:** `make` 0 errors; `--check-yaml` exit 0; both interface checks clean; `--check-missing-sprites` lists no
+  mod sheet, and the negative control (`energy:` Length 10) fails with `sgvltenergy.png does not contain frames: 9`.
+  Unrelated sheets the generator rewrote by drift were restored from git.
+

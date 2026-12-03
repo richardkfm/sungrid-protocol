@@ -80,6 +80,10 @@ namespace OpenRA.Mods.Sungrid.GridReserve
 
 		public int Capacity => info.Capacity;
 
+		// Whether the Grid Reserve mode is on in this match. Read by the sprite body, which shows this Vault's
+		// Reserve when it is and the stock storage fill when it is not.
+		public bool ModeEnabled => manager.Enabled;
+
 		// The most Reserve this Vault can hold: Capacity, less the Sun Cycle's protected energy share while that
 		// option is on.
 		public int ReserveCapacity => storage != null && storage.Enabled ? storage.ReserveCapacity : info.Capacity;

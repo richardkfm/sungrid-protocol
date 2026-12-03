@@ -1382,10 +1382,15 @@ SILO:
 		UseDeathTypeSuffix: false
 	RenderSprites:
 		Image: sgvlt
-	# Roof fan and status lamp. An overlay, not body frames: the body is
-	# WithResourceLevelSpriteBody's fill-level strip.
-	WithIdleOverlay@FAN:
-		Sequence: fan
+	# Cell-cap chase light and status lamp. An overlay, not body frames: the
+	# body is WithReserveLevelSpriteBody's level strip.
+	WithIdleOverlay@PULSE:
+		Sequence: pulse
+		RequiresCondition: !build-incomplete
+	# Charge readout (Sun Cycle): the blue column beside the Reserve gauge.
+	# Hidden by the trait itself while the cycle is off.
+	WithChargeLevelOverlay:
+		Sequence: energy
 		RequiresCondition: !build-incomplete
 	Selectable:
 		Bounds: 1024, 1024
@@ -1418,7 +1423,9 @@ SILO:
 	WithBuildingBib:
 		HasMinibib: true
 	-WithSpriteBody:
-	WithResourceLevelSpriteBody:
+	# The gauge shows the Reserve this bank holds (issue #151); with Grid Reserve
+	# off it falls back to the stock storage fill.
+	WithReserveLevelSpriteBody:
 		Sequence: stages
 	StoresPlayerResources:
 		Capacity: 3000
