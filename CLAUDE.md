@@ -430,10 +430,11 @@ is the regression check.
    `heli.shp` for the frame-0-is-north / counter-clockwise facing convention, `sam2.shp` for what a
    32-facing turret keeps identical across facings, `silo2.shp` for fill-stage layout, `fcommake.shp`
    for build-ups, `powrdead.shp`/`hhusk.shp` for rubble and husks.
-8. **Build-ups are derived, not hand-drawn** — RA's own are a squat version of the finished building
-   growing to full height at constant footprint width, so `make_frames()` is a bottom-anchored
-   vertical scale plus a grey construction tint. That keeps 15 build-ups in step with their draw
-   functions instead of needing 15 more of them (issue #74).
+8. **Build-ups are derived, not hand-drawn** — one function for every building keeps the build-ups in step
+   with their draw functions (issue #74). Since issue #153 `make_frames()` cuts the finished `Mesh` at a rising
+   plane (`BUILD_CLIP` in `Mesh.draw`): the plinth first, then the walls at full size climbing to the roof, a pale
+   course line along the cut and scaffold poles round each part still rising, grey until the last frame. The old
+   bottom-anchored stretch (stock `fcommake.shp`'s method) read as the building being inflated - don't bring it back.
 9. **Two distinct failure modes, don't conflate them.** *Silhouette collision* — two actors rendering
    alike (issues #34, #36, #58, #64, #65). *Wrong mechanic* — perfectly legible art describing
    something the actor doesn't do: the Vault as an ore silo, the Recycling Depot as an oil pumpjack,

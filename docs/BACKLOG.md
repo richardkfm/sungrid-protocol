@@ -6326,3 +6326,22 @@ power", which was false for most of the roster after issue #130's third pass spr
 - Checks: no frame size, count or sequence changed; team-colour pixel counts per sheet unchanged (Assembly Barracks
   -6, a corner newly behind the tree); unrelated sheets rewritten by drift restored from git.
 
+
+### 153. Build-ups rise course by course instead of stretching
+
+**Status:** done, not verified in a live client. The owner's note: the build-up looked "like someone is blowing air
+into a balloon". Since issue #74 `make_frames()` was a bottom-anchored vertical stretch of the finished sprite (what
+stock `fcommake.shp` does), which on the `Mesh` solids read as the building being inflated.
+
+- `make_frames()` now cuts the finished model at a rising horizontal plane: frame 0 is the plinth alone
+  (`BUILD_PLINTH_Z` 2.4), each later frame raises the cut, and the last frame is the finished building as before.
+  Nothing is scaled; the walls stand at full width from the first frame.
+- The cut is in `Mesh.draw` (`BUILD_CLIP`, `_clip_below()`), so every draw function built on a `Mesh` - all of them,
+  in both generators - gets it without changes. The open top edge of every cut face is drawn as a pale line of fresh
+  concrete (`BUILD_COURSE_LINE`), and is occlusion-correct because nothing above the plane is drawn.
+- Scaffolding, at the owner's request after the first draft: `Mesh._scaffold()` stands four corner poles and a top rail
+  around every solid the cut is passing through and that is at least `SCAFFOLD_MIN` (5) across; it disappears once that
+  part is finished. Trees are excluded (`Mesh.no_scaffold`).
+- Still monochrome until the last frame (`construction_tint`), still 9 frames (`MAKE_FRAMES`), so no sequence changed.
+- Checks: `--check-missing-sprites` clean; only `*make.png` sheets changed, unrelated sheets rewritten by drift
+  restored from git.

@@ -553,6 +553,32 @@ class Flat(tuple):
     __slots__ = ()
 
 
+BUILD_CLIP = {"z": None, "top": 0.0, "edges": []}
+SCAFFOLD = (0xD2, 0xCC, 0xBE)   # galvanised poles; the build-up is greyscale anyway
+SCAFFOLD_R = 0.42               # a pole about 0.8 px wide: thinner vanishes in the 1-bit alpha
+SCAFFOLD_GAP = 0.8              # poles stand just off the wall
+SCAFFOLD_LIFT = 3.2             # how far the scaffold reaches above the open course
+SCAFFOLD_MIN = 5.0              # smaller solids (vents, lamps, drums) get no scaffold
+
+
+def _clip_below(verts, z):
+    """A convex face cut to the part at or below height z (Sutherland-Hodgman
+    against one plane), and the cut segment if the plane crossed it."""
+    out, cut = [], []
+    n = len(verts)
+    for i in range(n):
+        a, b = verts[i], verts[(i + 1) % n]
+        ain, bin_ = a[2] <= z + 1e-6, b[2] <= z + 1e-6
+        if ain:
+            out.append(a)
+        if ain != bin_:
+            t = (z - a[2]) / (b[2] - a[2])
+            q = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), z)
+            out.append(q)
+            cut.append(q)
+    return out, (cut if len(cut) == 2 else [])
+
+
 class Mesh:
     """A handful of convex quads, drawn back-to-front with per-face flat
     shading. Deliberately tiny: no clipping, no z-buffer, no textures -- at
@@ -562,6 +588,7 @@ class Mesh:
     def __init__(self):
         self.faces = []
         self.solids = []   # vertex groups, one per solid, for the cast shadow
+        self.no_scaffold = set()   # indices into solids that a build-up never scaffolds (trees)
 
     def poly(self, verts, color, order=0, accent=False):
         """`accent=True` marks a face as team-coloured: it is drawn like any
@@ -640,11 +667,27 @@ class Mesh:
         white and everything else black (an occlusion-correct coverage mask
         for the accent re-stamp); mode="accent" paints only the accent faces,
         in their shaded colours, ignoring occlusion (the colour source for the
-        same re-stamp -- see mesh_frame())."""
+        same re-stamp -- see mesh_frame()).
+
+        While make_frames() has set BUILD_CLIP["z"], every face is cut at that
+        height (the build-up's rising course line) and the cut edges are
+        collected in BUILD_CLIP["edges"]; BUILD_CLIP["top"] records the
+        highest vertex drawn, which is how make_frames() learns a model's
+        height without knowing which model it is."""
+        clip = BUILD_CLIP["z"]
+        faces = self._oriented(deg)
+        scaffold = self._scaffold(clip)._oriented(deg) if clip is not None and mode is None else []
         out = []
-        for verts, color, order, accent in self._oriented(deg):
+        for k, (verts, color, order, accent) in enumerate(faces + scaffold):
             if mode == "accent" and not accent:
                 continue
+            BUILD_CLIP["top"] = max(BUILD_CLIP["top"], max(p[2] for p in verts))
+            if clip is not None and k < len(faces):
+                verts, cut = _clip_below(verts, clip)
+                if len(verts) < 3:
+                    continue
+                if cut and mode is None:
+                    BUILD_CLIP["edges"].append([_project(p, ox, oy) for p in cut])
             n = _face_normal(verts)
             if _v_dot(n, MESH_VIEW) <= 0.015:      # back face
                 continue
@@ -660,6 +703,34 @@ class Mesh:
         out.sort(key=lambda t: t[0])
         for _, pts, col in out:
             sd.poly(pts, fill=col, outline=col)
+
+    def _scaffold(self, clip):
+        """Build-up scaffolding (issue #153): around every solid the rising
+        course line is cutting through and that is at least SCAFFOLD_MIN
+        across, four corner poles from its foot to a little above the course
+        line, and a rail round them at the top -- thin struts, so painter's
+        order hides the far ones behind the walls like any other face."""
+        sc = Mesh()
+        for i, solid in enumerate(self.solids):
+            if i in self.no_scaffold:
+                continue
+            xs = [p[0] for p in solid]
+            ys = [p[1] for p in solid]
+            zs = [p[2] for p in solid]
+            z0, z1 = min(zs), max(zs)
+            if not (z0 < clip < z1 - 0.5):
+                continue
+            if max(xs) - min(xs) < SCAFFOLD_MIN or max(ys) - min(ys) < SCAFFOLD_MIN:
+                continue
+            x0, x1 = min(xs) - SCAFFOLD_GAP, max(xs) + SCAFFOLD_GAP
+            y0, y1 = min(ys) - SCAFFOLD_GAP, max(ys) + SCAFFOLD_GAP
+            zt = min(clip + SCAFFOLD_LIFT, z1 + 0.6)
+            ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            for x, y in ring:
+                sc.strut((x, y, z0), (x, y, zt), SCAFFOLD_R, SCAFFOLD, shadow=False)
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                sc.strut((ax, ay, zt - 0.3), (bx, by, zt - 0.3), SCAFFOLD_R * 0.8, SCAFFOLD, shadow=False)
+        return sc
 
     def draw_shadow(self, sd, ox, oy, deg=0.0, color=(0, 0, 0, 255)):
         """Flatten each solid onto the ground plane along the shadow slant and
@@ -1192,6 +1263,7 @@ def tree(m, x, y, z, h=8.0, r=5.0):
     m.strut((x, y, z), (x, y, z + h * 0.62), 0.7, BARK, cap=BARK)
     base = z + h * 0.5
     m.prism(x, y, base, base + h * 0.26, r, LEAF_DEEP, sides=9, top=LEAF_DARK)
+    m.no_scaffold.add(len(m.solids) - 1)
     m.prism(x + 0.4, y - 0.4, base + h * 0.26, base + h * 0.46, r * 0.74, dim(LEAF_MID, 0.1), sides=9, top=LEAF_MID, shadow=False)
     m.prism(x - 0.3, y + 0.3, base + h * 0.46, base + h * 0.6, r * 0.42, LEAF_MID, sides=7, top=LEAF_SAGE, shadow=False)
 
@@ -4578,33 +4650,44 @@ def construction_tint(img):
     return img
 
 
-def make_frames(draw_fn, w, h, final=None, n=MAKE_FRAMES, **kwargs):
-    """Build-up strip: the finished mass rising out of the ground, anchored on
-    the sprite's own contact row, monochrome until the final frame.
+BUILD_PLINTH_Z = 2.4      # first build-up frame: the plinth (z 2.2) and nothing above it
+BUILD_COURSE_LINE = (0xE4, 0xE0, 0xD6, 255)   # fresh concrete along the open top course
 
-    Deliberately a bottom-anchored vertical scale of the finished sprite
-    rather than a hand-drawn scaffold sequence -- that is what stock RA's own
-    build-up reads as (decoding fcommake.shp shows frame 1 is a squat version
-    of the whole building, base included, growing to full height with a
-    constant footprint width), and it keeps the 15 build-ups here in step with
-    their draw functions automatically instead of needing 15 more of them.
+
+def make_frames(draw_fn, w, h, final=None, n=MAKE_FRAMES, **kwargs):
+    """Build-up strip: the finished building rising course by course at its
+    real size, monochrome until the final frame (issue #153).
+
+    Frame 0 is the plinth alone; each later frame cuts the finished model at
+    a higher horizontal plane, so the walls stand at full width and their open
+    top edge -- drawn as a pale line of fresh concrete -- climbs to the roof.
+    Nothing is scaled. Until issue #153 this was a bottom-anchored vertical
+    stretch of the whole sprite, which is what stock fcommake.shp does but
+    read on these solids as the building being inflated (the owner's note).
+    The cut happens in Mesh.draw (BUILD_CLIP), so every draw_fn built on a
+    Mesh -- all of them now -- gets it without knowing about it.
 
     `final` overrides the last frame for actors whose shipped idle frame is not
-    a plain render() of draw_fn (sgrel re-stamps its accents at native
-    resolution; arct carries a baked shadow), so construction completing never
-    shows a one-frame pop."""
-    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-    draw_fn(SD(big), w, h, **kwargs)
-    bbox = big.getbbox()
-    base_y = bbox[3] if bbox else big.height
-    mass = big.crop((0, 0, big.width, base_y))
+    a plain render() of draw_fn (accents re-stamped at native resolution, a
+    baked shadow), so construction completing never shows a one-frame pop."""
+    BUILD_CLIP.update(z=None, top=0.0, edges=[])
+    probe = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    draw_fn(SD(probe), w, h, **kwargs)
+    top = BUILD_CLIP["top"]
     frames = []
-    for i in range(n - 1):
-        t = (i + 1) / n
-        mh = max(SS, round(mass.height * t))
-        f = Image.new("RGBA", big.size, (0, 0, 0, 0))
-        f.paste(mass.resize((mass.width, mh), Image.LANCZOS), (0, base_y - mh))
-        frames.append(construction_tint(f.resize((w, h), Image.LANCZOS)))
+    try:
+        for i in range(n - 1):
+            z = BUILD_PLINTH_Z + (top - BUILD_PLINTH_Z) * i / (n - 1)
+            BUILD_CLIP.update(z=z, edges=[])
+            big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+            sd = SD(big)
+            draw_fn(sd, w, h, **kwargs)
+            if i:
+                for a, b in BUILD_CLIP["edges"]:
+                    sd.line([a, b], fill=BUILD_COURSE_LINE, width=0.6)
+            frames.append(construction_tint(big.resize((w, h), Image.LANCZOS)))
+    finally:
+        BUILD_CLIP.update(z=None, edges=[])
     frames.append(final if final is not None else render(draw_fn, w, h, **kwargs))
     return frames
 
