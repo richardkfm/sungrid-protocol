@@ -1156,6 +1156,7 @@ LEAF_SAGE = (136, 172, 108)
 LEAF_MID = (104, 136, 92)
 LEAF_DARK = (76, 100, 60)
 LEAF_DEEP = (60, 84, 48)
+FLOWER_GOLD_SAFE = (200, 200, 168)  # pale cream flower speck, well off the gold remap ramp
 SOIL = (100, 80, 56)                # palette 32
 BARK = (72, 56, 40)
 
@@ -1238,9 +1239,9 @@ def vines(m, x, y0, y1, z0, z1, salt=0, dark=False):
         m.box(x - 1.3, ya + 0.3, zt - 1.8, x - 0.2, yb - 0.3, zt + 0.3, hi, top=LEAF_SAGE if not dark else LEAF_MID, order=2, shadow=False)
 
 
-def green_roof(m, x0, y0, x1, y1, z, keep=None, salt=5, path=True):
+def green_roof(m, x0, y0, x1, y1, z, keep=None, salt=5, path=True, step=2.8, lowcap=0.6):
     """Sedum mat on a flat roof, with a gravel service strip on the near edge."""
-    bed(m, x0, y0, x1, y1, z, h=0.5, step=2.8, lowcap=0.6, salt=salt, keep=keep)
+    bed(m, x0, y0, x1, y1, z, h=0.5, step=step, lowcap=lowcap, salt=salt, keep=keep)
     if path:
         m.box(x0, y0, z + 0.5, x1, y0 + 1.6, z + 0.6, PAD_TOP, top=PAD_TOP, order=1, shadow=False)
 
@@ -1913,9 +1914,9 @@ def rcyd_mesh(damaged=False, charge=RCYD_STAGES - 1):
     m.box(-11, -11, 2.2, 11, 11, 2.5, LEGACY_GRAY_DARK, top=dim(CONCRETE, 0.25), shadow=False)
     m.box(-11, 9.3, 2.2, 11, 11, 7.0, wall, top=lit(wall, 0.15))
     m.box(9.3, -11, 2.2, 11, 9.3, 7.0, wall, top=lit(wall, 0.15))
-    # Control cabin with a solar lid in the back corner.
+    # Control cabin with a planted lid in the back corner.
     m.box(3.5, 3.5, 2.5, 9.3, 9.3, 10.0, LEGACY_GRAY, top=dim(LEGACY_GRAY, 0.2))
-    pv_field(m, (3.1, 3.1, 10.3), (9.7, 3.1, 10.3), (9.7, 9.7, 11.6), (3.1, 9.7, 11.6), cols=2, rows=2, order=1, burnt=damaged)
+    planted_roof(m, (3.1, 3.1, 10.3), (9.7, 3.1, 10.3), (9.7, 9.7, 11.6), (3.1, 9.7, 11.6), cols=2, rows=2, order=1, burnt=damaged)
     m.box(4.6, 3.1, 6.2, 8.2, 3.6, 8.6, PV_CELL_DARK, order=1, shadow=False, top_face=False)
     # The heap: stacked scrap plates, footprint and height following the fill level.
     hx, hy = _RCY_HEAP
@@ -1980,12 +1981,12 @@ def sgproc_mesh(damaged=False, belt=0):
     hall = LEGACY_GRAY if not damaged else mix(LEGACY_GRAY, DAMAGE_SCORCH, 0.2)
     frame_ = STEEL if not damaged else mix(STEEL, DAMAGE_SCORCH, 0.3)
     gold = SUN_GOLD if not damaged else RUST
-    # Processing hall along the left flank, three PV teeth on its roof.
+    # Processing hall along the left flank, three planted sawteeth on its roof.
     m.box(-25, -2, 2.2, -5, 25, 15, hall, top=lit(hall, 0.1))
     for i in range(3):
         y0 = -1 + i * 8.6
         y1 = y0 + 8.6
-        pv_field(m, (-24.5, y0, 15), (-5.5, y0, 15), (-5.5, y1 - 0.6, 19.5), (-24.5, y1 - 0.6, 19.5),
+        planted_roof(m, (-24.5, y0, 15), (-5.5, y0, 15), (-5.5, y1 - 0.6, 19.5), (-24.5, y1 - 0.6, 19.5),
                  cols=3, rows=1, order=1, burnt=damaged and i == 1)
         m.box(-24.5, y1 - 0.6, 15, -5.5, y1, 19.5, dim(hall, 0.2), top=lit(hall, 0.15), shadow=False)
     # Surface detail (issue #128): a ribbon window along the hall's left
@@ -1999,13 +2000,13 @@ def sgproc_mesh(damaged=False, belt=0):
     m.box(-17, -2.5, 2.2, -9, -1.9, 8.5, dim(frame_, 0.4), top_face=False, shadow=False, order=1)
     for x0 in (-17.8, -9):
         m.box(x0, -2.6, 2.2, x0 + 0.8, -1.9, 9.0, gold, top=lit(gold, 0.2), order=2, shadow=False, accent=not damaged)
-    # Sorting tower on the top cell, a PV cap, a team band at mid height, the stack.
+    # Sorting tower on the top cell, a planted cap, a team band at mid height, the stack.
     m.box(8, 8, 2.2, 24, 24, 26, frame_, top=lit(frame_, 0.2))
     # A box band with no top face can take an order override safely (rule 15's
     # disc problem is a prism's cap); at order 0 the tower's walls sorted over it.
     m.box(7.4, 7.4, 13.5, 24.6, 24.6, 15.0, gold, order=1, shadow=False, top_face=False, accent=not damaged)
     m.box(9, 9, 26, 23, 23, 27.2, dim(frame_, 0.2), top=lit(frame_, 0.1), shadow=False)
-    pv_field(m, (9, 9, 27.25), (23, 9, 27.25), (23, 23, 27.25), (9, 23, 27.25), cols=2, rows=2, order=1,
+    planted_roof(m, (9, 9, 27.25), (23, 9, 27.25), (23, 23, 27.25), (9, 23, 27.25), cols=2, rows=2, order=1,
              burnt=damaged)
     # Tower detail (issue #128): a walkway band, a window band under the cap,
     # a ladder up the near face, and the process pipe from the hall.
@@ -2058,6 +2059,7 @@ def sgproc_mesh(damaged=False, belt=0):
     # Planting: a bed and a tree in the near-left quadrant, clear of the PV roof (issue #108).
     bed(m, -24, -24, -10, -6, 2.2, lowcap=1.2, salt=15)
     tree(m, -21, -19, 2.2, h=8.0, r=4.2)
+    tree(m, -24, 24, 2.2, h=12.0, r=5.2)   # issue #152: a tall tree on the left corner
     shrub(m, -12, -22, 2.2, r=2.2)
     tuft(m, -24, -10, 2.2)
     tuft(m, 25, -4, 2.2)
@@ -2083,8 +2085,8 @@ def sgfact_mesh(damaged=False, build=None, beacon=True):
         x0, x1 = -24 * math.cos(a0), -24 * math.cos(a1)
         z0, z1 = 17 + 8 * math.sin(a0), 17 + 8 * math.sin(a1)
         m.quad((x0, 0, z0), (x1, 0, z1), (x1, 24, z1), (x0, 24, z0), lit(hall, 0.05), order=1)
-        if 1 <= i <= 3 and not (damaged and i == 2):
-            pv_field(m, (x0 + 1, 3, z0 + 0.4), (x1 - 1, 3, z1 + 0.4), (x1 - 1, 21, z1 + 0.4), (x0 + 1, 21, z0 + 0.4),
+        if not (damaged and i == 2):
+            planted_roof(m, (x0 + 1, 3, z0 + 0.4), (x1 - 1, 3, z1 + 0.4), (x1 - 1, 21, z1 + 0.4), (x0 + 1, 21, z0 + 0.4),
                      cols=1, rows=4, order=2)
         elif damaged and i == 2:
             m.quad((x0 + 1, 3, z0 + 0.4), (x1 - 1, 3, z1 + 0.4), (x1 - 1, 21, z1 + 0.4), (x0 + 1, 21, z0 + 0.4), DAMAGE_SCORCH, order=2)
@@ -2095,7 +2097,8 @@ def sgfact_mesh(damaged=False, build=None, beacon=True):
     m.box(9, -1.2, 2, 11, 0.4, 18, door, top=lit(door, 0.2), order=2, shadow=False, accent=True)
     m.box(-11, -1.2, 16, 11, 0.4, 18, door, top=lit(door, 0.2), order=2, shadow=False, accent=True)
     m.box(-24.6, 6, 9, -23.8, 20, 12, dim(hall, 0.3), top=dim(hall, 0.3), order=1, shadow=False)
-    pv_field(m, (-24.7, 20, 9), (-24.7, 6, 9), (-24.7, 6, 12), (-24.7, 20, 12), cols=4, rows=1, order=2)
+    for k in range(4):  # louvre bank, not a wall panel (issue #152)
+        m.box(-24.75, 6.4 + k * 3.5, 9.4, -24.2, 9.0 + k * 3.5, 11.6, dim(hall, 0.45), order=2, shadow=False, top_face=False)
     # Surface detail (issue #128): windows left of the door, louvres right of
     # it, a seam at sill height, a vent stack on the vault's right shoulder.
     m.box(-22, -0.7, 9.5, -13, 0.1, 12.0, PANEL_BLUEBLACK, order=1, shadow=False, top_face=False)
@@ -2135,6 +2138,7 @@ def sgfact_mesh(damaged=False, build=None, beacon=True):
     shrub(m, -19, -21.0, 2.6, r=2.6)
     tuft(m, -14.5, -21.5, 2.6)
     tree(m, 22.0, -21.5, 2.0, h=8.5, r=4.8)
+    tree(m, -21.5, -20.5, 2.0, h=11.0, r=4.6)   # issue #152: a tree on the near corner (the vault hides the left one)
     shrub(m, 12, -22.0, 2.0, r=2.4)
     tuft(m, 16.5, -22.5, 2.0)
     m.strut((21, 21, 20), (21, 21, 32 if not damaged else 24), 0.8, STEEL, cap=RUST if damaged else None)
@@ -2186,6 +2190,41 @@ def pv_field(m, a, b, c, d, cols, rows, order=1, burnt=False):
         m.quad(lerp(a, d, t0), lerp(b, c, t0), lerp(b, c, t1), lerp(a, d, t1), PV_CELL_DARK, order=order + 1)
     m.quad(a, b, lerp(b, c, 0.05), lerp(a, d, 0.05), PV_FRAME, order=order + 2)
     m.quad(a, lerp(a, b, 0.04), lerp(d, c, 0.04), d, PV_FRAME, order=order + 2)
+
+
+def planted_roof(m, a, b, c, d, cols, rows=1, order=1, burnt=False, salt=0):
+    """A sedum roof on any quad a-b-c-d (sloped teeth, vault ribs, flat lids),
+    wound and called like pv_field so a panel converts in place (issue #152).
+    Only buildings that make solar power carry panels, the owner's rule, and a
+    regular grid of any colour still read as panels, so the marks here are
+    irregular: a mid-green mat with scattered darker and paler clumps at
+    hashed positions, never in rows. `cols` sets how many clumps."""
+    def at(u, v, lift=0.15):
+        p0 = tuple(a[i] + (b[i] - a[i]) * u for i in range(3))
+        p1 = tuple(d[i] + (c[i] - d[i]) * u for i in range(3))
+        q = tuple(p0[i] + (p1[i] - p0[i]) * v for i in range(3))
+        return (q[0], q[1], q[2] + lift)
+    m.quad(a, b, c, d, Flat(LEAF_MID) if not burnt else DAMAGE_SCORCH, order=order)  # Flat: the key light greys a lit slope
+    if burnt:
+        return
+    # Three layers, coarse to fine: big dark drifts, mid clumps with a pale
+    # crown, then small soil gaps and flower specks - texture without rows.
+    layers = ((max(3, cols * 2), 0.16, 0.24, (LEAF_DEEP, LEAF_DARK), 1),
+              (max(6, cols * 5), 0.08, 0.13, (LEAF_DARK, LEAF_SAGE, LEAF_MID), 2),
+              (max(6, cols * 5), 0.04, 0.07, (LEAF_PALE, SOIL, LEAF_SAGE, FLOWER_GOLD_SAFE), 3))
+    for li, (n, wmin, wmax, cols_, lift) in enumerate(layers):
+        for k in range(n):
+            u0, v0, t = _scatter(k, salt + li * 13, 7), _scatter(salt + li * 13, k, 9), _scatter(k, k + salt + li, 11)
+            w = wmin + (wmax - wmin) * t
+            h = (wmin + (wmax - wmin) * (1 - t)) * 1.4
+            u0, v0 = 0.03 + u0 * (0.94 - w), 0.05 + v0 * (0.9 - h)
+            col = cols_[int(t * len(cols_)) % len(cols_)]
+            m.quad(at(u0, v0, 0.1 * lift), at(u0 + w, v0, 0.1 * lift), at(u0 + w, v0 + h, 0.1 * lift), at(u0, v0 + h, 0.1 * lift),
+                   col, order=order + lift)
+            if li == 1 and t > 0.4:  # a paler crown on the bigger clumps
+                cu, cv = u0 + w * 0.25, v0 + h * 0.2
+                m.quad(at(cu, cv, 0.25), at(cu + w * 0.45, cv, 0.25), at(cu + w * 0.45, cv + h * 0.4, 0.25), at(cu, cv + h * 0.4, 0.25),
+                       LEAF_PALE, order=order + 3)
 
 
 def wall_ribs(m, face, lo, hi, z0, z1, at, col, pitch=3.0, width=0.5, order=1):
@@ -2328,13 +2367,13 @@ def sgweap_mesh(damaged=False, crane=0, lamp=True, flash=False):
     m.strut((-4, -17.2, 3.4), (22, -17.2, 3.4), 0.45, lit(frame_, 0.25), order=1, shadow=False)
     m.box(-22.6, -16.6, 12.2, 22.6, -15.9, 12.8, dim(hall, 0.3), order=1, shadow=False, top_face=False)
     m.box(-4.6, -13, 12.2, -3.9, 22, 12.8, dim(hall, 0.3), order=1, shadow=False, top_face=False)
-    # Roof slab over the whole hall, four PV sawteeth running along x: each
-    # tooth a cell field on its slope and a riser behind it.
+    # Roof slab over the whole hall, four planted sawteeth running along x: each
+    # tooth a sedum slope and a riser behind it.
     m.box(-23, -17, ZW, 23, 23, ZR, hall, top=lit(hall, 0.12), shadow=False)
     for i in range(4):
         y0 = -16 + i * 9.5
         y1 = y0 + 9.5
-        pv_field(m, (-22, y0, ZR), (22, y0, ZR), (22, y1 - 0.7, ZR + 4.2), (-22, y1 - 0.7, ZR + 4.2),
+        planted_roof(m, (-22, y0, ZR), (22, y0, ZR), (22, y1 - 0.7, ZR + 4.2), (-22, y1 - 0.7, ZR + 4.2),
                  cols=6, rows=2, order=1, burnt=damaged and i == 2)
         m.box(-22, y1 - 0.7, ZR, 22, y1, ZR + 4.2, dim(hall, 0.2), top=lit(hall, 0.15), shadow=False)
     # Beacon mast on the workshop's far corner, a roof vent beside it.
@@ -2355,6 +2394,7 @@ def sgweap_mesh(damaged=False, crane=0, lamp=True, flash=False):
     shrub(m, -25, -24, Z0, r=2.2)
     tuft(m, -8, -23.5, Z0)
     tree(m, 23, -22, Z0, h=8.5, r=4.6)
+    tree(m, -24.5, 24.5, Z0, h=12.5, r=5.4)   # issue #152: a tall tree on the left corner
     shrub(m, 15, -23.5, Z0, r=2.2)
     tuft(m, 25.5, 2, Z0)
     if damaged:
@@ -2396,11 +2436,13 @@ def sgbarr_mesh(damaged=False, flag_phase=0.0, lamp=True):
     gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
     Z0 = 2.2
     m.box(-15, -7, Z0, 13, 15, 11.5, hall, top=lit(hall, 0.08))
-    # Roof: a raised parapet lip, the PV cell field with mullions, an air
+    # Roof: a raised parapet lip, a green roof (issue #152), an air
     # handler and a vent stack beside the antenna.
     m.box(-15.4, -7.4, 11.5, 13.4, 15.4, 12.3, lit(hall, 0.05), top=lit(hall, 0.18), shadow=False)
-    pv_field(m, (-13.5, -5.5, 12.4), (11.5, -5.5, 12.4), (11.5, 13.5, 12.4), (-13.5, 13.5, 12.4),
-             cols=4, rows=3, order=1, burnt=damaged)
+    if not damaged:
+        green_roof(m, -13.5, -5.5, 11.5, 13.5, 12.3, salt=11, step=2.0, lowcap=1.0, keep=lambda x, y: not (x > 5 and y > 6) and not (x < -7 and y > 8))
+    else:
+        m.box(-13.5, -5.5, 12.3, 11.5, 13.5, 12.4, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=1, shadow=False)
     ac_unit(m, 8.5, 9.5, 12.3, STEEL)
     m.prism(-10, 11, 12.3, 15.0, 1.0, STEEL, sides=6, top=dim(STEEL, 0.4), shadow=False)
     m.strut((-12, 12, 12.3), (-12, 12, 19.0), 0.4, POLE_DARK, shadow=False)
@@ -2443,6 +2485,7 @@ def sgbarr_mesh(damaged=False, flag_phase=0.0, lamp=True):
     bed(m, -18.5, -18.5, -15.2, -10, Z0, lowcap=1.2, salt=22, step=3.0)
     shrub(m, -17, -15, Z0, r=2.2)
     tree(m, 16, 10, Z0, h=7.5, r=4.2)
+    tree(m, -17.5, 17.5, Z0, h=10.5, r=4.6)   # issue #152: a tall tree on the left corner
     tuft(m, 4, -18, Z0)
     tuft(m, 12, -17, Z0)
     if damaged:
@@ -2498,12 +2541,11 @@ def sgtent_mesh(damaged=False, flag_phase=0.0, lamp=True):
         m.box(px - 1.0, py - 1.0, Z0, px + 1.0, py + 1.0, Z0 + 0.6, SLAB, top=lit(SLAB, 0.2), shadow=False)
     if not damaged:
         m.box(-17, -12, 12.5, 17, 16, 13.1, PALE_STEEL, top=lit(PALE_STEEL, 0.15), shadow=False)
-        for y0 in (-11, 3):
-            pv_field(m, (-16, y0, 13.2), (16, y0, 13.2), (16, y0 + 12, 13.2), (-16, y0 + 12, 13.2), cols=5, rows=2, order=1)
+        green_roof(m, -16, -11, 16, 15, 13.1, salt=12, step=2.0, lowcap=1.0)
         m.strut((-17.2, -12.2, 12.2), (17.2, -12.2, 12.2), 0.4, dim(PALE_STEEL, 0.3), order=1, shadow=False)
     else:
         m.box(-17, 2, 12.5, 17, 16, 13.1, PALE_STEEL, top=lit(PALE_STEEL, 0.15), shadow=False)
-        pv_field(m, (-16, 3, 13.2), (16, 3, 13.2), (16, 15, 13.2), (-16, 15, 13.2), cols=5, rows=2, order=1)
+        green_roof(m, -16, 3, 16, 15, 13.1, salt=13, step=2.0, lowcap=1.0)
         m.quad((-17, 2, 12.5), (-17, -12, 7.5), (17, -12, 7.5), (17, 2, 12.5), mix(PALE_STEEL, DAMAGE_SCORCH, 0.3), order=1)
         m.quad((-16, 1, 13.1), (-16, -11, 8.1), (16, -11, 8.1), (16, 1, 13.1), DAMAGE_SCORCH, order=2)
     # Flag at the near-right corner, planters along the deck's left end, a tree at the far right.
@@ -2513,6 +2555,7 @@ def sgtent_mesh(damaged=False, flag_phase=0.0, lamp=True):
         shrub(m, bx, by, Z0 + 1.6, r=1.9)
     bed(m, -18.5, -8, -16.4, 12, Z0, lowcap=1.0, salt=23, step=3.0)
     tree(m, 17.5, 12, Z0, h=7.0, r=4.0)
+    tree(m, -17.5, 17.5, Z0, h=10.5, r=4.6)   # issue #152: a tall tree on the left corner
     tuft(m, 6, -17, Z0)
     tuft(m, 12, -18, Z0)
     return m

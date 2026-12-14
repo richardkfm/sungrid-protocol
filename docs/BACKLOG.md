@@ -6303,3 +6303,26 @@ look like a huge battery, and show the charge the bank holds with Day/Night on, 
   mod sheet, and the negative control (`energy:` Length 10) fails with `sgvltenergy.png does not contain frames: 9`.
   Unrelated sheets the generator rewrote by drift were restored from git.
 
+### 152. Solar panels only on buildings that make solar power; green roofs and trees instead
+
+**Status:** done, not verified in a live client. The owner's rule: a panel on a roof reads as "this building makes
+power", which was false for most of the roster after issue #130's third pass spread `pv_field()` across it.
+
+- Panels stay on the two Solar Arrays and, at the owner's call, the Hydrogen Plant (a power building, so a panel there
+  does not mislead).
+- New `planted_roof()` in `gen_concept_art.py`, called like `pv_field()` so a panel converts in place: a flat
+  `LEAF_MID` mat (`Flat`, because the key light greys a lit slope) under three layers of irregular, hashed marks -
+  dark drifts, clumps with pale crowns, soil gaps and cream flower specks - never in rows. A first draft in graphite
+  metal with standing seams read as grey panels to the owner, and plain clumps as too flat; both rejected.
+- Planted: the Recycling Depot's cabin lid, the Materials Refinery's three sawteeth and tower cap, the whole
+  Construction Yard vault, the War Factory's four sawteeth. The Yard's vertical wall panel became a louvre bank. Both
+  barracks have `green_roof()` beds instead of cell fields, denser (`step` 2.0; `green_roof` gained `step`/`lowcap`
+  arguments, defaults unchanged so the other callers draw byte-for-byte as before).
+- A tall tree beside the Refinery, War Factory and both barracks (left corner) and the Yard (near corner, the vault
+  hides the left one); none fits beside the Depot.
+- The Field Clinic's (`HOSP`, `gen_world_scenery.py`) ground panel is a herb bed. The neutral Ground Array scenery
+  keeps its panels - it is a solar array.
+- Photographic cameos unchanged (the owner's renders, some with solar roofs; the owner's call).
+- Checks: no frame size, count or sequence changed; team-colour pixel counts per sheet unchanged (Assembly Barracks
+  -6, a corner newly behind the tree); unrelated sheets rewritten by drift restored from git.
+

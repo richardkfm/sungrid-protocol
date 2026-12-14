@@ -285,7 +285,8 @@ def hosp_mesh(damaged=False, lamp=True):
         m.quad((-15, -10, 8.3), (-6, -10, 8.3), (-6, -2, 10.2), (-15, -2, 10.2), LEAF_PALE, order=2)
     else:
         m.quad((-15, -10, 2.6), (-6, -10, 8.3), (-6, -2, 10.2), (-15, -2, 3.4), dim(LEAF_PALE, 0.25), order=2)
-    pv_panel(m, 9, 3, 8, 9, 2.2, rise=5.0, damaged=damaged)
+    # A herb garden where a solar panel stood (issue #152: only power buildings carry panels).
+    bed(m, 9, 3, 17, 12, 2.2, salt=33, lowcap=1.4)
     m.prism(13, 13, 2.2, 9.5, 3.2, PALE_STEEL, sides=10, top=GREEN_PRIMARY if not damaged else DAMAGE_SCORCH)
     m.box(8, -15, 2.2, 16.5, -5, 2.5, PAD_TOP, top=lit(PAD_TOP, 0.05), shadow=False)
     m.box(8.5, -14.5, 2.5, 16, -14, 2.6, GREEN_PRIMARY, top=GREEN_PRIMARY, order=1, shadow=False)

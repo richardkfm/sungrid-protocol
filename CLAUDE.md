@@ -654,7 +654,8 @@ is the regression check.
     gold accent when on, dead grey when off) and `ac_unit()`; and every building carries two animated things
     (the factory's gantry and a welding flash, the barracks' flag and door lamp, the pylon's corona and
     transformer lamp) so a still frame is never the whole sprite. Third pass, at the owner's request: the same
-    cell fields on the Yard's vault ribs and wall panel, the Refinery's roof teeth and tower cap, and both Solar
+    cell fields on the Yard's vault ribs and wall panel, the Refinery's roof teeth and tower cap (all planted since
+    issue #152), and both Solar
     Arrays (`pv_panel()`'s face and mullions are `PV_CELL` / `PV_CELL_DARK` now), so every photovoltaic surface
     in the mod is one material; `PANEL_BLUEBLACK` is left for glass strips and the drones' parked airframes.
 29. **Map actors are placed by script, and the script needs no engine (issue #131).** `bits/place_villages.py`
@@ -682,7 +683,9 @@ is the regression check.
     Battery Bank (issue #151, the owner's second note: one huge battery with terminal posts, no solar lid; `pulse` idle overlay, blue `energy` overlay), Recycling Depot (scrap bay under
     a team-coloured gantry; the magnet is the `crane` idle overlay, which replaced `smoke`), Smart Grid Relay
     (fuel-cell drum, pulsing accent slits), Hydrogen Plant (cylinders kept, hall with cell roof, animated in `ANIM`);
-    the Wind Turbine stays as it was at the owner's call. First drafts the owner turned down, so don't re-propose
+    the Wind Turbine stays as it was at the owner's call. **Panels only on power buildings (issue #152, the owner's rule):** `pv_field()` / `pv_panel()` belong on the
+    Solar Arrays and the Hydrogen Plant only; every other roof is `planted_roof()` (irregular marks - a seamed metal
+    roof or any regular grid still reads as panels) or `green_roof()`, with a tree beside the building where one fits. First drafts the owner turned down, so don't re-propose
     them: Depot as hopper and shredder, Relay as transformer and mast, a taller turbine, spherical hydrogen tanks. Regenerating rewrites
     about twenty unrelated sheets by a handful of pixels here (library drift, as with `harv*.png`) - restore every
     sheet you did not mean to change from git.
