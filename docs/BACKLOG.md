@@ -6369,3 +6369,40 @@ before drawing and approved from an animated before/after GIF (with issue #153's
 - Photographic cameos unchanged. Panels: none (issue #152's rule).
 - Checks: `--check-missing-sprites` and `--check-yaml` clean; frame counts unchanged except the Seed Vault's idle;
   unrelated sheets rewritten by drift restored from git.
+
+### 155. Redesign batch B1: drones and drone bays
+
+**Status:** done, not verified in a live client. Fourth batch of issue #150's package, designs chosen by the owner and
+approved from an animated before/after GIF.
+
+- **Recon Drone** (`SGDRO`, "scrappy quadcopter"): `sgdro_mesh()` - a small green body with a riveted salvage plate,
+  bare strut arms, a camera ball and two rocket tubes, four rotors in guard rings (`annulus()`), two-blade props
+  turning 45 degrees a frame.
+- **Strike Drone** (`SGDRS`, "ducted-fan gunship"): `sgdrs_mesh()` - a chamfered grey shell with a team-colour deck
+  stripe and nose chevron, a sensor turret, two rocket pods underneath, four four-blade fans inside ring ducts
+  (`tube_wall()`).
+- Both drones are `Mesh` solids at 32 genuine yaws x 4 spin frames (`drone_sheet()`), the last units on the old
+  image-plane-rotation-plus-outline recipe; same frame sizes (32x30, 36x32), so no sequence changed. No shadow stencil
+  is baked: an aircraft's shadow is the engine's `WithShadow`. Their husks (`sgdrohusk`, `sgdrshusk`) are the damaged
+  meshes at 32 yaws with a cast shadow, written by `gen_concept_art.py`; `gen_unit_effects.py` no longer draws them.
+  On screen they are about 15x7 px, flatter than the old outlined top-down drawings - the owner saw this and approved it.
+- **Hauler Drone** (`SGHAU`, "six-wheel rover with tipper"): `sghau_mesh()` - six wheels (`wheel_x()`), a sensor nose
+  with a plough (lowered, with grab tines, on the harvest frames), and a pale tipping bin with team-colour rims whose
+  scrap heap is the fullness (half already shows over the rim; full overtops it with long stock). Same 55-frame layout
+  (`sghau_sheet()`); the dock frames are drawn at yaw 90 (the Depot's `DockAngle: 256`) and tip the bin up, the loop
+  streams the load out of the tail. Shadow baked like the Ore Truck's. Husks are the damaged mesh.
+- **Drone Bay** (`SGDRN`, "pad and workshop"): a landing pad raised on a tube scaffold with a stair, team ring, H
+  marking and the eight chase lamps (idle 8 frames as before; `sgdrnprod` relights the same boxes via `_drn_markers()`),
+  a Recon Drone parked on it, a patched workshop with a roll door and a planted roof, and a charging mast with its cable.
+- **Aerial Fabrication Bay** (`SGDRA`, "hangar and gantry"): a hall with its two roof sections rolled back onto each
+  other, a door and glass strip, an apron pad with team-colour corner marks, and a portal gantry whose trolley sweeps
+  and whose weld sparks over a parked Strike Drone (`sweep`; `sgdra:` idle is now 8 frames, `Tick` 140, damaged idle at
+  8). `sgdraprod`'s work lights moved under the gantry beam.
+- The parked drones are the flyable meshes copied in with `add_mesh()`, so they cannot drift from the real size (art
+  rule 12); the old `drone_model()` is gone.
+- Photographic cameos unchanged. Checks: `--check-missing-sprites` and `--check-yaml` clean; unrelated sheets rewritten
+  by drift restored from git.
+
+**Package closed (2026-12-14).** B4 (Arc Turret, Grid Defense Turret, Disruptor Trooper, Solar Array, Advanced Solar
+Array) was shown to the owner with design options and kept as it is: "they are fine as they are". Issue #150's package
+ends with B1-B3 and the Battery Bank.
