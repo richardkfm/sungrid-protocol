@@ -17,7 +17,7 @@ which caused real gameplay confusion (a Hauler Drone reads as an idle/broken
 Ore Truck since it never appears to collect Ore -- it collects Scrap). It
 needs three parallel image variants (empty/half/full cargo, matching
 WithHarvesterSpriteBody.ImageByFullness) with identical idle/harvest/dock/
-dock-loop frame layouts across all three -- see sghau_frames()/SGHAU_* below.
+dock-loop frame layouts across all three -- see sghau_sheet()/SGHAU_* below.
 
 Stock-RA-derived units (tanks, infantry, aircraft, ships) are out of scope --
 see docs/ART_DIRECTION.md's Phase 7 section for that larger, separately
@@ -1380,21 +1380,6 @@ def _rot_about(cx, cy, x, y, deg):
     return (cx + dx * math.cos(a) - dy * math.sin(a), cy + dx * math.sin(a) + dy * math.cos(a))
 
 
-def drone_model(m, cx, cy, z, col=GREEN_PRIMARY, r=7.5, damaged=False):
-    """A parked quadcopter, the same span the flyable drones have (~15px)."""
-    m.box(cx - 3.0, cy - 3.0, z + 1.5, cx + 3.0, cy + 3.0, z + 4.2, col, top=lit(col, 0.3))
-    m.box(cx - 1.4, cy - 4.2, z + 2.2, cx + 1.4, cy - 3.0, z + 3.6, PANEL_BLUEBLACK, top=PANEL_BLUEBLACK, order=1, shadow=False)
-    for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
-        if damaged and k == 1:
-            continue
-        m.strut((cx + sx * 2.5, cy + sy * 2.5, z + 3.0), (cx + sx * r, cy + sy * r, z + 3.2), 0.6, LEGACY_GRAY_DARK)
-        m.prism(cx + sx * r, cy + sy * r, z + 3.2, z + 3.8, 3.4, dim(PALE_STEEL, 0.25), sides=10,
-                top=lit(PALE_STEEL, 0.15), order=2)
-        m.prism(cx + sx * r, cy + sy * r, z + 3.8, z + 4.4, 1.2, LEGACY_GRAY_DARK, sides=6, top=LEGACY_GRAY_DARK, order=3)
-    if not damaged:
-        m.box(cx - 1.0, cy - 1.0, z + 4.2, cx + 1.0, cy + 1.0, z + 5.2, SUN_GOLD, top=lit(SUN_GOLD, 0.3), order=3, shadow=False, accent=True)
-
-
 def gauge(m, x, y0, z0, n_lit, total=8, pitch=1.0, width=4.0, live=True, side="-x"):
     """Vertical charge/fill readout on a cabinet face: `total` rows, the
     lowest `n_lit` of them team-coloured (accent), the rest dark."""
@@ -1762,89 +1747,214 @@ def sgsns_mesh(damaged=False, sweep=0.0):
     return m
 
 
-def sgdrn_mesh(damaged=False, chase=None):
-    """Drone Bay: an octagonal landing pad with a team-colour ring, control
-    cabin, charging mast, and a Recon Drone parked on the pad. `chase` (0-7)
-    lights one opposite pair of the eight pad markers for the idle animation
-    (issue #109); None is the even, unanimated ring."""
-    m = Mesh()
-    plinth(m, 20, live=not damaged)
-    m.prism(1, -3, 2.2, 4.0, 15.5, dim(CONCRETE, 0.05), sides=8, top=PAD_TOP, phase=math.pi / 8)
-    ring = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
-    m.prism(1, -3, 4.0, 4.7, 15.5, ring, sides=8, top=lit(ring, 0.25), phase=math.pi / 8, order=1, accent=True, shadow=False)
-    m.prism(1, -3, 4.0, 4.8, 12.5, PAD_TOP, sides=8, top=lit(PAD_TOP, 0.05), phase=math.pi / 8, order=2, shadow=False)
-    for i in range(8):
-        a = i * math.pi / 4 + math.pi / 8
-        px, py = 1 + 15.5 * math.cos(a), -3 + 15.5 * math.sin(a)
-        if damaged:
-            marker = RUST
-        elif chase is None:
-            marker = GREEN_ACCENT
-        else:
-            marker = lit(GREEN_ACCENT, 0.55) if i in (chase, (chase + 4) % 8) else dim(GREEN_ACCENT, 0.45)
-        m.box(px - 0.7, py - 0.7, 4.7, px + 0.7, py + 0.7, 6.0, LEGACY_GRAY_DARK, top=marker, order=3, shadow=False)
-    m.box(-19, 8, 2.2, -6, 19, 11, STEEL, top=lit(STEEL, 0.2))
-    m.box(-18, 9, 11, -7, 18, 11.8, PANEL_BLUEBLACK, top=lit(PANEL_BLUEBLACK, 0.35), shadow=False)
-    m.box(-17.5, 7.5, 5, -7.5, 8.2, 8.5, PANEL_BLUEBLACK, top=PANEL_BLUEBLACK, order=1, shadow=False)
-    vines(m, -19, 9.5, 18.5, 2.2, 7.5, salt=6)
-    m.strut((8, 16, 2.2), (8, 16, 22 if not damaged else 12), 1.0, STEEL, cap=lit(STEEL, 0.3))
-    if not damaged:
-        m.strut((8, 16, 21), (2, 4, 21), 0.7, STEEL)
-        m.box(0.5, 2.5, 19.5, 3.5, 5.5, 21, SUN_GOLD, top=lit(SUN_GOLD, 0.3), order=2, accent=True)
-        drone_model(m, 1, -3, 4.8)
-    else:
-        m.box(-3, -6, 4.8, 4, 0, 6.5, dim(LEGACY_GRAY, 0.4), top=DAMAGE_SCORCH)
-    # Planting in the plot corners outside the pad octagon (issue #108).
-    tree(m, 16.5, -16, 2.2, h=7.5, r=4.5)
-    shrub(m, -15.5, -15.3, 2.2, r=2.2)
-    tuft(m, -12, -16.5, 2.2)
-    tuft(m, 18, -11, 2.2)
+def add_mesh(m, other, dx=0.0, dy=0.0, dz=0.0, order=0):
+    """Copy another model's faces (and shadow solids) into m, moved by
+    (dx, dy, dz) - the parked drones are the flyable drones' own meshes, so
+    a parked copy can never drift from the real size (art rule 12)."""
+    mv = lambda p: (p[0] + dx, p[1] + dy, p[2] + dz)
+    for verts, color, o, accent in other.faces:
+        m.faces.append(([mv(p) for p in verts], color, o + order, accent))
+    for solid in other.solids:
+        m.solids.append([mv(p) for p in solid])
     return m
 
 
-def sgdra_mesh(damaged=False):
-    """Aerial Fabrication Bay: a pale space-frame hangar, open on every side,
-    carrying a collector field on its roof, with a Strike Drone underneath."""
+# Drone Bay (issue #155): the pad and its eight marker lamps. Shared with the
+# production overlay, which relights the same boxes.
+_DRN_PAD = (4.0, -5.0)
+_DRN_PAD_R = 11.5
+_DRN_PAD_Z = 10.5
+_DRN_PATCHES = (mix(RUST, LEGACY_GRAY, 0.35), mix((0x3C, 0x7A, 0x78), LEGACY_GRAY, 0.45), lit(LEGACY_GRAY, 0.1))
+
+
+def _drn_markers():
+    cx, cy = _DRN_PAD
+    out = []
+    for i in range(8):
+        a = i * math.pi / 4 + math.pi / 8
+        out.append((cx + (_DRN_PAD_R - 1.2) * math.cos(a), cy + (_DRN_PAD_R - 1.2) * math.sin(a)))
+    return out
+
+
+def _drn_marker(m, x, y, col):
+    z = _DRN_PAD_Z + 0.9
+    m.box(x - 0.7, y - 0.7, z, x + 0.7, y + 0.7, z + 0.9, LEGACY_GRAY_DARK, top=col, order=4, shadow=False)
+
+
+def sgdrn_mesh(damaged=False, chase=None):
+    """Drone Bay (Assembly, redesign issue #155), "pad and workshop": a
+    landing pad raised on a scaffold of bare tubes, a patched workshop with a
+    planted roof beside it, and a charging mast with its cable run to the pad.
+    A Recon Drone (the flyable model) stands on the pad. `chase` (0-7) lights
+    one opposite pair of the eight pad lamps (the idle animation, issue #109);
+    None is the even ring."""
     m = Mesh()
     plinth(m, 20, live=not damaged)
-    cols = [(x, y) for x in (-18, 0, 18) for y in (-16, 16)]
-    for k, (x, y) in enumerate(cols):
-        if damaged and k == 5:
-            continue
-        m.strut((x, y, 2.2), (x, y, 13.5), 0.8, PALE_STEEL, cap=lit(PALE_STEEL, 0.2))
-    # Roof slab with the panel field; in the damaged state the right half has dropped.
+    cx, cy = _DRN_PAD
+    zt = _DRN_PAD_Z
+    tube = mix(STEEL, PALE_STEEL, 0.3)
+    # Workshop, far-left: a box of mismatched patch panels.
+    wx0, wy0, wx1, wy1, wz = -19.0, 5.0, -5.0, 19.0, 10.5
+    m.box(wx0, wy0, 2.2, wx1, wy1, wz, LEGACY_GRAY, top=LEGACY_GRAY)
+    for k, (a, b, z0, z1) in enumerate(((6.0, 11.0, 3.5, 8.0), (13.0, 17.5, 5.0, 9.5))):
+        m.box(wx0 - 0.3, a, z0, wx0 + 0.1, b, z1, _scorched(_DRN_PATCHES[k], damaged), order=1, shadow=False, top_face=False)
+    m.box(-17.5, wy0 - 0.3, 6.5, -14.0, wy0 + 0.1, 9.5, _DRN_PATCHES[1], order=1, shadow=False, top_face=False)
+    # Roll door and its frame on the pad-facing wall.
+    m.box(-12.5, wy0 - 0.45, 2.2, -6.5, wy0 + 0.1, 8.5, PALE_STEEL, order=1, shadow=False, top_face=False)
+    m.box(-12.0, wy0 - 0.6, 2.2, -7.0, wy0 + 0.1, 8.0, dim(PANEL_BLUEBLACK, 0.1), order=2, shadow=False, top_face=False)
+    for z in (3.6, 5.0, 6.4):
+        m.box(-12.0, wy0 - 0.7, z, -7.0, wy0 + 0.1, z + 0.25, dim(STEEL, 0.2), order=3, shadow=False, top_face=False)
+    wall_lamp(m, -14.0, wy0 - 0.5, 8.6, not damaged)
     if not damaged:
-        m.box(-20, -18, 13.5, 20, 18, 14.8, PALE_STEEL, top=lit(PALE_STEEL, 0.15), shadow=False)
-        m.box(-18, -16, 14.8, 18, 16, 15.6, PANEL_BLUEBLACK, top=lit(PANEL_BLUEBLACK, 0.3), shadow=False)
-        for i in range(1, 4):
-            m.box(-18 + i * 9 - 0.3, -16, 15.6, -18 + i * 9 + 0.3, 16, 15.9, dim(PANEL_BLUEBLACK, 0.5), top=dim(PANEL_BLUEBLACK, 0.5), shadow=False)
+        planted_roof(m, (wx0, wy0, wz), (wx1, wy0, wz), (wx1, wy1, wz), (wx0, wy1, wz), cols=3, rows=3, order=1)
+        ac_unit(m, -9.0, 15.0, wz, PALE_STEEL)
     else:
-        m.box(-20, -18, 13.5, 2, 18, 14.8, PALE_STEEL, top=lit(PALE_STEEL, 0.15), shadow=False)
-        m.box(-18, -16, 14.8, 0, 16, 15.6, PANEL_BLUEBLACK, top=lit(PANEL_BLUEBLACK, 0.3), shadow=False)
-        m.quad((2, -18, 13.5), (20, -18, 6), (20, 18, 6), (2, 18, 13.5), mix(PALE_STEEL, DAMAGE_SCORCH, 0.3), order=1)
-    # Zigzag truss band along the two near eaves: filled triangles, not lines.
-    tri = lit(PALE_STEEL, 0.1)
-    for edge in ("front", "left"):
-        for i in range(6):
-            t0, t1 = -20 + i * 6.6, -20 + (i + 1) * 6.6
-            if damaged and edge == "front" and t0 > 2:
-                continue
-            if edge == "front":
-                m.poly([(t0, -18.6, 10.5), (t1, -18.6, 10.5), ((t0 + t1) / 2, -18.6, 13.5)], tri, order=2)
+        planted_roof(m, (wx0, wy0, wz), (wx1, wy0, wz), (wx1, wy1, wz), (wx0, wy1, wz), cols=3, rows=3, order=1, burnt=True)
+    vines(m, wx0, 7.0, 17.5, 2.2, 7.0, salt=6)
+    # The scaffold: four legs of bare tube with cross braces.
+    legs = [(cx + dx, cy + dy) for dx, dy in ((-7.5, -7.5), (7.5, -7.5), (-7.5, 7.5), (7.5, 7.5))]
+    for k, (lx, ly) in enumerate(legs):
+        top = zt if not (damaged and k == 1) else zt - 5.0
+        m.strut((lx, ly, 2.2), (lx, ly, top), 0.55, tube, cap=lit(tube, 0.2))
+    for (ax, ay), (bx, by) in ((legs[0], legs[1]), (legs[0], legs[2]), (legs[1], legs[3]), (legs[2], legs[3])):
+        if damaged and (ax, ay) == legs[1] or damaged and (bx, by) == legs[1]:
+            continue
+        m.strut((ax, ay, 3.0), (bx, by, zt - 1.5), 0.32, tube, shadow=False)
+        m.strut((ax, ay, zt - 1.5), (bx, by, 3.0), 0.32, tube, shadow=False)
+    # Stair up the near side.
+    for i in range(5):
+        y = cy - 8.5 - i * 1.3
+        z = zt - 1.6 - i * 1.7
+        if z < 2.2:
+            break
+        m.box(cx - 2.0, y - 0.6, z, cx + 2.0, y + 0.6, z + 0.35, dim(STEEL, 0.1), top=lit(STEEL, 0.15), order=1, shadow=False)
+    # The pad itself.
+    tilt = -3.0 if damaged else 0.0
+    pad = dim(CONCRETE, 0.05)
+    if not damaged:
+        m.prism(cx, cy, zt - 1.0, zt, _DRN_PAD_R, pad, sides=8, top=PAD_TOP, phase=math.pi / 8)
+        ring = SUN_GOLD
+        m.prism(cx, cy, zt, zt + 0.6, _DRN_PAD_R, ring, sides=8, top=lit(ring, 0.25), phase=math.pi / 8,
+                order=1, accent=True, shadow=False)
+        m.prism(cx, cy, zt, zt + 0.7, _DRN_PAD_R - 2.4, PAD_TOP, sides=8, top=lit(PAD_TOP, 0.05), phase=math.pi / 8,
+                order=2, shadow=False)
+        # H marking: two bars and a crossbar, a shade darker than the pad.
+        mark = dim(PAD_TOP, 0.25)
+        for x0, x1, y0, y1 in ((-3.0, -2.0, -3.5, 3.5), (2.0, 3.0, -3.5, 3.5), (-2.0, 2.0, -0.5, 0.5)):
+            m.box(cx + x0, cy + y0, zt + 0.7, cx + x1, cy + y1, zt + 0.8, mark, order=3, shadow=False)
+        for i, (px, py) in enumerate(_drn_markers()):
+            if chase is None:
+                col = GREEN_ACCENT
             else:
-                m.poly([(-18.6, t0, 10.5), (-18.6, t1, 10.5), (-18.6, (t0 + t1) / 2, 13.5)], tri, order=2)
-    drone_model(m, 1, -2, 2.2, col=mix(GREEN_PRIMARY, PANEL_BLUEBLACK, 0.4), r=7.5, damaged=damaged)
-    # An open hangar has no wall for vines and no room for a tree under its
-    # eaves, so the greenery is ivy on the near-left column and shrubs and
-    # grasses along the open sides (issue #108).
-    m.box(-19.1, -17.1, 2.2, -16.9, -14.9, 6.5, LEAF_DARK, top=LEAF_MID, shadow=False)
-    m.box(-19.6, -16.9, 5.0, -17.4, -15.1, 7.2, LEAF_MID, top=LEAF_SAGE, order=1, shadow=False)
-    bed(m, -17.6, -12, -14.4, 13, 2.2, lowcap=1.2, salt=14, step=3.0)
-    shrub(m, -9, -16.6, 2.2, r=2.5)
-    shrub(m, 9, -16.6, 2.2, r=2.5)
-    shrub(m, 15.2, -15.4, 2.2, r=2.0)
-    tuft(m, 0, -17.2, 2.2)
-    tuft(m, -16, 15.5, 2.2)
+                col = lit(GREEN_ACCENT, 0.55) if i in (chase, (chase + 4) % 8) else dim(GREEN_ACCENT, 0.45)
+            _drn_marker(m, px, py, col)
+        add_mesh(m, sgdro_mesh(spin=0), cx, cy, zt - 0.2, order=5)
+    else:
+        # One leg gave way: the pad hangs down toward the right corner.
+        ring = dim(SUN_GOLD, 0.4)
+        corners = [(cx + _DRN_PAD_R * math.cos(a), cy + _DRN_PAD_R * math.sin(a))
+                   for a in (i * math.pi / 4 + math.pi / 8 for i in range(8))]
+        z_of = lambda x, y: zt + ((x - cx) - (y - cy)) * tilt / _DRN_PAD_R * 0.8
+        m.poly([(x, y, z_of(x, y)) for x, y in corners], mix(PAD_TOP, DAMAGE_SCORCH, 0.35), order=1)
+        for i in range(8):
+            (ax, ay), (bx, by) = corners[i], corners[(i + 1) % 8]
+            m.quad((ax, ay, z_of(ax, ay) - 1.0), (bx, by, z_of(bx, by) - 1.0), (bx, by, z_of(bx, by)), (ax, ay, z_of(ax, ay)),
+                   ring, order=1)
+    # Charging mast, right corner, with its cable dropping to the pad.
+    mx, my = 16.0, -15.0
+    mh = 22.0 if not damaged else 13.0
+    m.strut((mx, my, 2.2), (mx, my, mh), 0.9, STEEL, cap=lit(STEEL, 0.3))
+    m.box(mx - 1.6, my - 1.6, 2.2, mx + 1.6, my + 1.6, 5.0, dim(STEEL, 0.1), top=lit(STEEL, 0.1))
+    if not damaged:
+        m.strut((mx, my, mh - 1.0), (cx + 9.0, cy - 2.0, zt + 0.5), 0.35, LEGACY_GRAY_DARK, shadow=False)
+        wall_lamp(m, mx, my, mh, True, order=2)
+    # Planting.
+    tree(m, -16.5, -1.5, 2.2, h=9.0, r=4.0)
+    shrub(m, -15.0, -15.5, 2.2, r=2.4)
+    shrub(m, -8.5, -17.0, 2.2, r=2.2)
+    tuft(m, 9.0, -17.5, 2.2)
+    tuft(m, 18.0, 4.0, 2.2)
+    shrub(m, 17.0, 12.0, 2.2, r=2.0)
+    return m
+
+
+# Aerial Fabrication Bay (issue #155): the gantry's beam and trolley track.
+_DRA_BEAM_Y = -9.0
+_DRA_BEAM_Z = 15.0
+_DRA_TROLLEY = (-6.0, -3.0, 0.0, 3.0, 6.0, 3.0, 0.0, -3.0)    # the idle sweep, one stop a frame
+_DRA_HALL = mix(LEGACY_GRAY, PALE_STEEL, 0.35)
+
+
+def sgdra_mesh(damaged=False, sweep=None):
+    """Aerial Fabrication Bay (Consortium, redesign issue #155), "hangar and
+    gantry": a clean hall at the back with its roof sections rolled back on
+    each other, and in front an apron pad under a portal gantry whose
+    fabrication arm works over a Strike Drone (the flyable model). `sweep`
+    (0-7) moves the trolley along the beam and sparks the weld on alternate
+    frames - the idle animation; None parks it in the middle."""
+    m = Mesh()
+    plinth(m, 20, live=not damaged)
+    hall = _scorched(_DRA_HALL, damaged, 0.4)
+    hx0, hy0, hx1, hy1, hz = -14.0, 1.0, 18.0, 18.0, 12.0
+    m.box(hx0, hy0, 2.2, hx1, hy1, hz, hall, top=hall)
+    wall_ribs(m, "y", hx0, hx1, 2.6, hz - 0.4, hy0, dim(hall, 0.12), pitch=3.2)
+    wall_ribs(m, "x", hy0, hy1, 2.6, hz - 0.4, hx0, dim(hall, 0.12), pitch=3.2)
+    # Hangar door: the opening, its frame, and the dark interior.
+    m.box(-6.0, hy0 - 0.5, 2.2, 12.0, hy0 + 0.1, 10.4, PALE_STEEL, order=1, shadow=False, top_face=False)
+    m.box(-5.2, hy0 - 0.7, 2.2, 11.2, hy0 + 0.1, 9.6, dim(PANEL_BLUEBLACK, 0.05), order=2, shadow=False, top_face=False)
+    # Glass strip on the lit side, framed.
+    m.box(hx0 - 0.45, 4.0, 7.0, hx0 + 0.1, 15.0, 9.4, PALE_STEEL, order=1, shadow=False, top_face=False)
+    m.box(hx0 - 0.6, 4.4, 7.3, hx0 + 0.1, 14.6, 9.1, PANEL_BLUEBLACK, order=2, shadow=False, top_face=False)
+    # The roll-back roof: two plain sections telescoped onto the back half.
+    sec = lit(hall, 0.08)
+    if not damaged:
+        m.box(hx0 + 0.5, 6.5, hz, hx1 - 0.5, 18.5, hz + 1.2, sec, top=lit(sec, 0.06))
+        m.box(hx0 + 1.0, 10.5, hz + 1.2, hx1 - 1.0, 18.8, hz + 2.4, lit(sec, 0.04), top=lit(sec, 0.1))
+        planted_roof(m, (hx0, hy0, hz), (hx1, hy0, hz), (hx1, 6.4, hz), (hx0, 6.4, hz), cols=3, rows=1, order=1)
+    else:
+        m.box(hx0 + 0.5, 6.5, hz, hx1 - 0.5, 18.5, hz + 1.2, mix(sec, DAMAGE_SCORCH, 0.3), top=mix(sec, DAMAGE_SCORCH, 0.3))
+        m.quad((4.0, 10.5, hz + 1.2), (hx1 - 1.0, 10.5, 6.0), (hx1 - 1.0, 18.8, 6.0), (4.0, 18.8, hz + 1.2),
+               mix(sec, DAMAGE_SCORCH, 0.4), order=1)
+    # Apron pad with team-colour corner marks.
+    m.box(-15.0, -18.0, 2.2, 15.0, -1.0, 2.5, dim(PAD_TOP, 0.08), top=PAD_TOP, shadow=False)
+    for px, py in ((-13.5, -16.5), (13.5, -16.5), (-13.5, -2.5), (13.5, -2.5)):
+        gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
+        m.box(px - 1.0, py - 1.0, 2.5, px + 1.0, py + 1.0, 2.8, gold, top=lit(gold, 0.2), order=2,
+              shadow=False, accent=not damaged)
+    # Portal gantry: an A-frame each side and the beam across.
+    steel = _scorched(PALE_STEEL, damaged, 0.5)
+    by, bz = _DRA_BEAM_Y, _DRA_BEAM_Z
+    for x in (-16.5, 16.5):
+        if damaged and x > 0:
+            m.strut((x, by - 5.0, 2.2), (x, by + 1.0, 7.0), 0.7, steel)
+            continue
+        m.strut((x, by - 6.0, 2.2), (x, by, bz), 0.7, steel)
+        m.strut((x, by + 6.0, 2.2), (x, by, bz), 0.7, steel)
+        m.strut((x, by - 3.0, 8.6), (x, by + 3.0, 8.6), 0.4, steel, shadow=False)
+    if not damaged:
+        m.box(-17.5, by - 1.0, bz - 0.4, 17.5, by + 1.0, bz + 1.2, steel, top=lit(steel, 0.12))
+        m.box(-17.0, by - 1.15, bz + 0.1, 17.0, by - 0.95, bz + 0.6, SUN_GOLD, order=1, shadow=False, accent=True,
+              top_face=False)
+        tx = _DRA_TROLLEY[sweep] if sweep is not None else 0.0
+        m.box(tx - 2.0, by - 1.6, bz - 1.8, tx + 2.0, by + 1.6, bz - 0.4, LEGACY_GRAY_DARK, top=LEGACY_GRAY_DARK, order=1)
+        tip = (tx * 0.4, by + 0.5, 6.5)
+        m.strut((tx, by, bz - 1.8), (tx * 0.7, by, 9.5), 0.5, STEEL, shadow=False)
+        m.strut((tx * 0.7, by, 9.5), tip, 0.4, STEEL, shadow=False)
+        if sweep is not None and sweep % 2 == 0:
+            spark = (0xF4, 0xF4, 0xE8)
+            m.box(tip[0] - 0.6, tip[1] - 0.6, tip[2] - 1.0, tip[0] + 0.6, tip[1] + 0.6, tip[2] - 0.2, Flat(spark),
+                  top=Flat(spark), order=7, shadow=False)
+        add_mesh(m, sgdrs_mesh(spin=0), 0.0, by + 0.5, 2.6, order=1)
+    else:
+        m.quad((-17.5, by - 1.0, bz), (6.0, by - 1.0, bz), (16.0, by - 1.0, 5.0), (-17.5, by - 1.0, bz),
+               steel, order=1)
+        m.box(-4.0, by - 3.0, 2.5, 4.0, by + 3.0, 3.6, DAMAGE_SCORCH, top=dim(DAMAGE_SCORCH, 0.2))
+    # Planting: the open apron keeps its planting to the edges.
+    tree(m, -17.5, 14.5, 2.2, h=10.0, r=4.4)
+    shrub(m, -17.8, 4.5, 2.2, r=2.2)
+    tuft(m, -18.0, -6.0, 2.2)
+    tuft(m, 17.8, -18.0, 2.2)
+    bed(m, -19.5, -19.5, 19.5, -18.4, 2.2, lowcap=1.0, salt=15, step=3.0)
     return m
 
 
@@ -3029,6 +3139,7 @@ ANIM = {
     "sgshl": ([dict(pulse=i) for i in range(8)], [dict(damaged=True)]),
     # Pad-ring chase lights, Tick 150; the damaged ring is dead.
     "sgdrn": ([dict(chase=i) for i in range(8)], [dict(damaged=True)]),
+    "sgdra": ([dict(sweep=i) for i in range(8)], [dict(damaged=True)]),
     # Amber status pips flicker, Tick 150.
     "sgcry": ([dict(flicker=i) for i in range(8)], [dict(damaged=True)]),
     # The core slits and vent ring pulse dim to bright and back, Tick 120 (issue #150).
@@ -3264,29 +3375,24 @@ WORK_LIGHT = (0xDC, 0xF0, 0xC8)            # cool white-green work light; palett
 
 
 def sgdrn_prod_mesh(phase=0):
-    """Drone Bay producing: the eight pad markers run a fast two-light chase
-    over the idle ring's slow opposite-pair blink. Same boxes as the body's
-    markers, at the same positions, so the overlay simply replaces them."""
+    """Drone Bay producing: the eight pad lamps run a fast two-light chase
+    over the idle ring's slow blink. Same boxes as the body's lamps."""
     m = Mesh()
-    for i in range(8):
-        a = i * math.pi / 4 + math.pi / 8
-        px, py = 1 + 15.5 * math.cos(a), -3 + 15.5 * math.sin(a)
-        lit_ = (i - phase) % 8 in (0, 1)
-        marker = WORK_LIGHT if lit_ else dim(GREEN_ACCENT, 0.35)
-        m.box(px - 0.7, py - 0.7, 4.7, px + 0.7, py + 0.7, 6.0, LEGACY_GRAY_DARK, top=marker, order=3, shadow=False)
+    for i, (px, py) in enumerate(_drn_markers()):
+        on = (i - phase) % 8 in (0, 1)
+        _drn_marker(m, px, py, WORK_LIGHT if on else dim(GREEN_ACCENT, 0.35))
     return m
 
 
 def sgdra_prod_mesh(phase=0):
-    """Aerial Fabrication Bay producing: a row of work lights under the front
-    eave, stepping along the truss. The body has no lamps there, so the
-    overlay adds them only while the bay is building."""
+    """Aerial Fabrication Bay producing: work lights along the underside of
+    the gantry beam, stepping."""
     m = Mesh()
+    by, bz = _DRA_BEAM_Y, _DRA_BEAM_Z
     for i in range(6):
-        x = -20 + (i + 0.5) * 6.6
-        on = (i + phase) % 3 == 0
-        col = WORK_LIGHT if on else LAMP_OFF
-        m.box(x - 0.6, -19.3, 9.3, x + 0.6, -18.4, 10.2, col, top=col, order=3, shadow=False)
+        x = -15.0 + i * 6.0
+        col = WORK_LIGHT if (i + phase) % 3 == 0 else LAMP_OFF
+        m.box(x - 0.6, by - 1.3, bz - 1.2, x + 0.6, by - 0.4, bz - 0.4, col, top=col, order=3, shadow=False)
     return m
 
 
@@ -3635,246 +3741,345 @@ def _small_rotor(sd, cx, cy, r, phase=0.0, tint=(0xA8, 0xA8, 0x9C)):
     sd.px(cx - 0.5, cy - 0.5, LEGACY_GRAY_DARK)
 
 
-def sgdro_body_draw(sd, w, h, spin=0.0):
-    """Recon Drone: a light, slim quadcopter with a gimbal camera slung under
-    the nose.
-
-    Volumetric pass (issue #48 batch 3): the four rotors used to be translucent
-    discs, which the 1-bit indexed alpha deleted outright (issue #72), leaving
-    the drone reading as a diamond ringed by four empty circles. They are now
-    opaque swept rings with trailing dashes (rotor_blur), and the flat diamond
-    body has become a faceted airframe with a raised spine.
-
-    Scale pass: the airframe used to span ~26x20 of its 32x30 frame, which put
-    a *hand-launched scout* on screen at roughly the footprint of a Longbow --
-    both drones now sit near half that (~15x12), so an in-flight drone reads as
-    the small, cheap thing its cost and 3000hp say it is next to the vehicles
-    it flies over. Detail is redrawn rather than scaled: single-pixel booms,
-    two-dash rotors, and one flat lit facet instead of a three-facet ramp, so
-    nothing is left below the resolution the 1-bit indexed alpha can keep."""
-    cx, cy = w // 2, h // 2
-    arms = ((-1, -1), (1, -1), (-1, 1), (1, 1))
-    for dx, dy in arms:
-        _drone_boom(sd, cx, cy, cx + dx * 5.6, cy + dy * 4.0, LEGACY_GRAY_DARK, 1.0)
-    for k, (dx, dy) in enumerate(arms):
-        _small_rotor(sd, cx + dx * 5.6, cy + dy * 4.0, 2.2, phase=35 + 90 * k + spin)
-    # Faceted airframe: dark underside chine, lit upper-left facet, spine.
-    sd.poly([(cx, cy - 5.4), (cx + 2.8, cy - 2.0), (cx + 2.6, cy + 3.0), (cx, cy + 5.2),
-             (cx - 2.6, cy + 3.0), (cx - 2.8, cy - 2.0)], fill=dim(GREEN_PRIMARY, 0.32))
-    sd.poly([(cx, cy - 4.4), (cx + 2.0, cy - 1.6), (cx + 1.6, cy + 2.0), (cx, cy + 3.4),
-             (cx - 1.9, cy + 2.0), (cx - 2.2, cy - 1.6)], fill=GREEN_PRIMARY)
-    sd.poly([(cx - 0.2, cy - 3.6), (cx + 1.0, cy - 1.6), (cx - 0.4, cy + 1.4), (cx - 1.7, cy - 1.4)],
-            fill=lit(GREEN_PRIMARY, 0.3))
-    # Gimbal camera ball under the nose.
-    sphere(sd, cx - 1.4, cy - 2.2, cx + 1.4, cy + 0.6,
-           mix(LEGACY_GRAY, PANEL_BLUEBLACK, 0.55), steps=4, lit_f=0.45)
-    sd.px(cx - 0.4, cy - 1.6, lit(LEGACY_GRAY, 0.5))
-    # Nav strip on the remap ramp: which drone this is, and whose.
-    sd.rect([cx - 0.8, cy + 3.0, cx + 0.8, cy + 4.4], fill=SUN_GOLD)
-    sd.px(cx, cy - 5.0, SUN_GOLD)
-
-
-def sgdrs_body_draw(sd, w, h, spin=0.0):
-    """Strike Drone: a heavier armoured airframe with rail-mounted munitions.
-
-    Same volumetric pass as sgdro (issue #48 batch 3): opaque rotor blur, a
-    stepped armoured hull with a raised sensor turret rather than a flat
-    diamond, and munition rails that read as objects hung under the booms.
-
-    Same scale pass as sgdro, and it stays the visibly bigger of the two: a
-    wider rotor square, a longer hull and the munition rails still hanging off
-    the forward booms, so the size cue that separates the two drones survives
-    at the smaller size."""
-    cx, cy = w // 2, h // 2
-    arms = ((-1, -1), (1, -1), (-1, 1), (1, 1))
-    for dx, dy in arms:
-        _drone_boom(sd, cx, cy, cx + dx * 6.6, cy + dy * 4.8, LEGACY_GRAY_DARK, 1.2)
-        if dy == -1:
-            # Munition rail slung under the forward booms.
-            mx, my = cx + dx * 4.2, cy + dy * 3.0
-            sd.poly([(mx - 1.0, my - 1.4), (mx + 1.0, my - 1.4), (mx + 1.0, my + 1.6),
-                     (mx, my + 2.5), (mx - 1.0, my + 1.6)], fill=dim(PANEL_BLUEBLACK, 0.18))
-            sd.px(mx - 0.5, my - 1.0, SUN_GOLD)
-    for k, (dx, dy) in enumerate(arms):
-        _small_rotor(sd, cx + dx * 6.6, cy + dy * 4.8, 2.5, phase=20 + 90 * k + spin)
-    # Armoured hull: dark chine, plated deck, chamfered nose.
-    sd.poly([(cx, cy - 6.0), (cx + 3.4, cy - 2.6), (cx + 3.2, cy + 3.6), (cx, cy + 5.8),
-             (cx - 3.2, cy + 3.6), (cx - 3.4, cy - 2.6)], fill=dim(PANEL_BLUEBLACK, 0.35))
-    sd.poly([(cx, cy - 5.0), (cx + 2.5, cy - 2.2), (cx + 2.1, cy + 2.6), (cx, cy + 4.0),
-             (cx - 2.2, cy + 2.6), (cx - 2.6, cy - 2.2)], fill=PANEL_BLUEBLACK)
-    sd.poly([(cx - 0.2, cy - 4.2), (cx + 1.3, cy - 2.2), (cx - 0.4, cy + 1.2), (cx - 1.9, cy - 1.8)],
-            fill=lit(PANEL_BLUEBLACK, 0.42))
-    # Raised sensor/targeting turret amidships.
-    sphere(sd, cx - 1.6, cy - 0.6, cx + 1.6, cy + 2.6, mix(LEGACY_GRAY, PANEL_BLUEBLACK, 0.45),
-           steps=4, lit_f=0.42)
-    sd.px(cx - 0.5, cy + 0.2, lit(LEGACY_GRAY, 0.45))
-    # Tail flash + nose light on the remap ramp.
-    sd.poly([(cx - 1.1, cy + 3.8), (cx + 1.1, cy + 3.8), (cx, cy + 5.4)], fill=SUN_GOLD)
-    sd.px(cx, cy - 5.6, SUN_GOLD)
-
-
 # ---------------------------------------------------------------------------
-# Hauler Drone (SGHAU): the six-wheel unmanned scrap rover from the concept
-# render (docs/concept-art/cameo-sources/desert_base2.png, the same subject its
-# photographic cameo is cut from) -- a plated hull on three wheel pairs, a
-# ploughed prow, and an open bed heaped with salvage.
+# Batch B1 (issue #155): the two drones and the Hauler as `Mesh` solids at 32
+# genuine yaws, on art rule 24's vehicle conventions (frame 0 north, yaw
+# counter-clockwise, no readability outline, team colour on accent faces).
+# Until this issue they were one top-down drawing rotated in the image plane
+# with a black outline - the last units on that recipe.
 #
-# History: issue #34's follow-up moved SGHAU off HARV's Ore Truck sprite, and
-# deliberately went *away* from a truck silhouette -- a hex sled on skids --
-# so the two could never be confused again. That over-corrected: the sled read
-# as a domed appliance with a green panel on it (a robot vacuum, in the
-# player's words) rather than as the mod's harvester, and the cargo state was
-# an abstract level bar rather than the load itself. This pass keeps the "not
-# HARV" requirement but satisfies it the way the 3D concept does -- a wheeled
-# rover, unmistakably a hauler, whose cargo is visible *scrap* rather than a
-# gauge, and whose plan view (long, narrow, six wheels proud of the hull, open
-# bed) is nothing like HARV's short boxy tracked body.
-#
-# Needs three parallel fullness-state images (empty/half/full) with an
-# identical idle(32)/harvest(8)/dock(8)/dock-loop(7) frame layout across all
-# three, matching WithHarvesterSpriteBody.ImageByFullness: harvempty, harvhalf,
-# harv's convention -- the fullness itself is which image is active, not an
-# animation baked into any one image's frames.
+# A drone's sheet carries no cast shadow: an aircraft's shadow is the engine's
+# own WithShadow clone of the body, drawn on the ground under it. The Hauler,
+# a ground vehicle, bakes its shadow into the ShadowIndex stencil like the
+# Ore Truck.
 # ---------------------------------------------------------------------------
 
-SGHAU_W, SGHAU_H = 34, 28
-SGHAU_FULLNESS_FRAC = {"empty": 0.0, "half": 0.5, "full": 1.0}
-_HAU_HULL = mix(LEGACY_GRAY, PANEL_BLUEBLACK, 0.42)   # plated chassis
-_HAU_BED_X0, _HAU_BED_X1 = -3.2, 3.2                  # bed interior, from cx
-_HAU_BED_Y0, _HAU_BED_Y1 = -2.0, 7.6                  # bed interior, from cy
-_HAU_WHEEL_Y = (-6.4, 0.0, 6.4)                       # bogie centres, from cy
+DRONE_YAWS = 32
 
 
-def _sghau_wheel(sd, cx, cy, side):
-    """One road wheel seen from above: a dark tyre standing clear of the hull
-    with a lit outer shoulder and two tread notches.
-
-    Three a side, with real gaps between them, is what carries the rover read
-    at 24px: the gaps are transparent, so the readability outline wraps each
-    tyre separately and the six-wheel plan survives every facing. A tyre that
-    only just clears the hull side is swallowed by that same outline."""
-    x0, x1 = cx + side * 4.0, cx + side * 8.0
-    sd.rect([min(x0, x1), cy - 2.0, max(x0, x1), cy + 2.0], fill=POLE_DARK)
-    sd.line([(cx + side * 7.8, cy - 1.7), (cx + side * 7.8, cy + 1.7)],
-            fill=lit(LEGACY_GRAY_DARK, 0.5), width=0.7)
-    sd.px(cx + side * 6.0, cy, lit(LEGACY_GRAY, 0.2))
-    for ty in (-1.0, 1.0):
-        sd.line([(cx + side * 4.6, cy + ty), (cx + side * 7.4, cy + ty)],
-                fill=lit(LEGACY_GRAY_DARK, 0.22), width=0.5)
+def _scorched(col, damaged, f=0.45):
+    return mix(col, DAMAGE_SCORCH, f) if damaged else col
 
 
-def _sghau_scrap_col(x, y):
-    """Scrap tone for a rover load: the Recycling Depot's own material palette
-    (_rcyd_scrap_col, so a load and the pile it is tipped onto are made of the
-    same stuff), broken up by a second hash. The depot's heap is 20px wide and
-    its 7-step cycle reads as texture there; across a 7px bed the same cycle
-    lines up into stripes, so a third of the pixels are re-rolled darker or
-    left as shadow between the pieces."""
-    k = (x * 13 + y * 29 + ((x * y) % 5)) % 11
-    if k in (0, 7):
-        return dim(LEGACY_GRAY_DARK, 0.1)
-    if k == 4:
-        return dim(RUST, 0.25)
-    if k in (2, 9):
-        return lit(LEGACY_GRAY, 0.42)
-    return mix(_rcyd_scrap_col(x + (y % 3), y), LEGACY_GRAY, 0.45)
+SGDRO_W, SGDRO_H = 32, 30
+SGDRS_W, SGDRS_H = 36, 32
+DRONE_OY = 2                  # model origin below the frame centre: the body mass sits centred
+_DRO_BODY = GREEN_PRIMARY
+_DRO_PATCH = lit(mix(RUST, LEGACY_GRAY, 0.25), 0.1)     # a riveted salvage plate
+_DRO_STRUT = mix(LEGACY_GRAY_DARK, LEGACY_GRAY, 0.35)
+_DRS_SHELL = LEGACY_GRAY                                 # rule 19: a pale shell reads solid, dark does not
+_DRS_DUCT = PALE_STEEL
+_ROTOR_RING = (0x6C, 0x6E, 0x68)
+_ROTOR_BLADE = (0xC0, 0xBE, 0xB4)
+_FAN_BLADE = (0x98, 0x9A, 0x96)     # the Strike's fans, inside dark ducts
 
 
-def _sghau_load(sd, cx, cy, frac):
-    """The salvage in the bed, drawn as material rather than as a level bar.
-
-    Filled from the tailgate forward. A full load overtops the bed rim and
-    grows loose pipe and plate ends that break the hull outline -- the
-    silhouette itself says laden, which is what has to read while the rover is
-    driving away from you."""
-    if frac <= 0:
-        return
-    x0, x1 = cx + _HAU_BED_X0, cx + _HAU_BED_X1
-    y0, y1 = cy + _HAU_BED_Y0, cy + _HAU_BED_Y1
-    over = 1.4 if frac >= 1.0 else 0.0      # heap overtopping the rim
-    front = y1 - (y1 - y0 + over) * frac    # ragged leading edge of the load
-    for x in range(int(math.floor(x0)), int(math.ceil(x1)) + 1):
-        jag = ((x * 7 + 5) % 4) * 0.5       # broken, not a straight line
-        for y in range(int(math.floor(front + jag)), int(math.ceil(y1)) + 1):
-            sd.px(x, y, _sghau_scrap_col(x, y))
-    # Long stock -- pipe, angle iron, a torn plate -- lying across the load.
-    if frac >= 0.5:
-        sd.line([(x0 - 0.5, y1 - 1.0), (x1 + 0.5, y1 - 3.0)], fill=lit(LEGACY_GRAY, 0.35), width=0.5)
-    if frac >= 1.0:
-        sd.line([(x0 - 1.8, y0 + 0.6), (x1 + 1.4, y0 - 1.0)], fill=lit(LEGACY_GRAY, 0.45), width=0.5)
-        sd.line([(x0 + 0.6, y0 - 1.8), (x1 - 0.4, y0 + 2.2)], fill=dim(LEGACY_GRAY, 0.05), width=0.5)
-        sd.poly([(x1 - 1.6, y0 - 1.6), (x1 + 2.0, y0 - 0.6), (x1 + 0.8, y0 + 1.4)], fill=RUST)
+def annulus(m, cx, cy, z, r_out, r_in, col, sides=10, order=0, accent=False, phase=0.0):
+    """A flat ring facing up: a rotor guard, a duct lip. Quads, so the hole
+    stays open and the ground (or the fan) shows through it."""
+    for i in range(sides):
+        a0 = phase + i * 2 * math.pi / sides
+        a1 = phase + (i + 1) * 2 * math.pi / sides
+        p = lambda r, a: (cx + r * math.cos(a), cy + r * math.sin(a), z)
+        m.quad(p(r_in, a0), p(r_out, a0), p(r_out, a1), p(r_in, a1), col, order, accent)
+    return m
 
 
-def sghau_draw(sd, w, h, fullness="full", pose="idle", light_on=True):
-    cx, cy = w // 2, h // 2
-    frac = SGHAU_FULLNESS_FRAC[fullness]
-    # Six road wheels, drawn first so the hull plating overlaps their inner
-    # shoulders and they read as running under it.
+def tube_wall(m, cx, cy, z0, z1, r, col, sides=10, order=0, inner=None):
+    """An open cylinder wall: the outside faces, and optionally the inside in
+    a darker tone (the far half of a duct is seen from inside)."""
+    ring = [(cx + r * math.cos(i * 2 * math.pi / sides), cy + r * math.sin(i * 2 * math.pi / sides))
+            for i in range(sides)]
+    for i in range(sides):
+        (ax, ay), (bx, by) = ring[i], ring[(i + 1) % sides]
+        m.quad((ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1), col, order)
+        if inner is not None:
+            m.quad((bx, by, z0), (ax, ay, z0), (ax, ay, z1), (bx, by, z1), inner, order)
+    return m
+
+
+def blades(m, cx, cy, z, length, width, deg, col, n=2, order=2):
+    """`n` rotor blades through (cx, cy) at `deg`: flat bars, opaque."""
+    for k in range(n):
+        a = math.radians(deg + k * 180.0 / n)
+        ux, uy = math.cos(a), math.sin(a)
+        vx, vy = -uy * width / 2, ux * width / 2
+        m.quad((cx - ux * length + vx, cy - uy * length + vy, z), (cx - ux * length - vx, cy - uy * length - vy, z),
+               (cx + ux * length - vx, cy + uy * length - vy, z), (cx + ux * length + vx, cy + uy * length + vy, z),
+               Flat(col), order)
+
+
+def wheel_x(m, x0, x1, cy, cz, r, col, hub, sides=8, order=0):
+    """A wheel on an axle along x: tread quads round the rim and a cap on the
+    outer face (the face at x1, which is the one the camera can see when
+    x1 is the outer side)."""
+    pts = [(cy + r * math.cos(i * 2 * math.pi / sides + math.pi / sides),
+            cz + r * math.sin(i * 2 * math.pi / sides + math.pi / sides)) for i in range(sides)]
+    for i in range(sides):
+        (ay, az), (by, bz) = pts[i], pts[(i + 1) % sides]
+        if x1 > x0:
+            m.quad((x0, ay, az), (x0, by, bz), (x1, by, bz), (x1, ay, az), col, order)
+        else:
+            m.quad((x1, ay, az), (x1, by, bz), (x0, by, bz), (x0, ay, az), col, order)
+    cap = [(x1, y, z) for y, z in pts]
+    m.poly(cap if x1 > x0 else cap[::-1], col, order)
+    # Hub boss, so the side view reads as a wheel and not a drum.
+    hp = [(x1 + (0.15 if x1 > x0 else -0.15), cy + r * 0.45 * math.cos(i * math.pi / 3),
+           cz + r * 0.45 * math.sin(i * math.pi / 3)) for i in range(6)]
+    m.poly(hp if x1 > x0 else hp[::-1], hub, order + 1)
+    m.solids.append([(x, y, z) for x in (x0, x1) for y, z in pts])
+
+
+def sgdro_mesh(spin=0, damaged=False):
+    """Recon Drone (Assembly), "scrappy quadcopter": an open frame of bare
+    struts round a small green body with a salvage plate riveted on, a camera
+    ball under the nose and two rocket tubes. Four rotors in light guard
+    rings; the two-blade props turn 45 degrees a frame, so 4 frames loop.
+    About 15 px across, the size art rule 12 keeps the parked copies at."""
+    m = Mesh()
+    body = _scorched(_DRO_BODY, damaged, 0.55)
+    m.box(-1.7, -2.8, 1.0, 1.7, 2.4, 3.0, body, top=lit(body, 0.18))
+    m.box(-1.3, -2.4, 3.0, 1.3, 0.0, 3.3, _scorched(_DRO_PATCH, damaged), shadow=False)
+    if not damaged:
+        m.box(-0.6, 0.4, 3.0, 0.6, 2.2, 3.4, SUN_GOLD, top=lit(SUN_GOLD, 0.25), order=1, shadow=False, accent=True)
+    # Camera ball and its lens, under the nose.
+    m.prism(0, 2.6, 0.2, 1.2, 0.9, PANEL_BLUEBLACK, sides=6, top=dim(PANEL_BLUEBLACK, 0.1))
+    m.box(-0.35, 3.4, 0.4, 0.35, 3.6, 0.9, (0x8C, 0xC8, 0xE0) if not damaged else LEGACY_GRAY_DARK, order=1, shadow=False)
+    # Two rocket tubes slung along the flanks.
     for side in (-1, 1):
-        for wy in _HAU_WHEEL_Y:
-            _sghau_wheel(sd, cx, cy + wy, side)
-    # Hull: a long plated chassis with a ploughed prow, lit along the port side
-    # from the same top-left key light every other sprite here uses.
-    hull = [(cx, cy - 11.0), (cx + 2.6, cy - 8.6), (cx + 4.2, cy - 6.2), (cx + 4.2, cy + 9.2),
-            (cx - 4.2, cy + 9.2), (cx - 4.2, cy - 6.2), (cx - 2.6, cy - 8.6)]
-    sd.poly(hull, fill=_HAU_HULL, outline=dim(_HAU_HULL, 0.45))
-    sd.line([(cx - 3.8, cy - 6.0), (cx - 3.8, cy + 8.8)], fill=lit(_HAU_HULL, 0.45), width=0.7)
-    sd.line([(cx - 3.0, cy - 8.0), (cx - 0.4, cy - 10.2)], fill=lit(_HAU_HULL, 0.38), width=0.6)
-    sd.line([(cx + 3.7, cy - 5.6), (cx + 3.7, cy + 8.8)], fill=dim(_HAU_HULL, 0.35), width=0.6)
-    # Prow plough: the blunt blade the rover shoves debris with, and the front
-    # of the silhouette that says which way it is pointing.
-    dy = -0.6 if pose == "idle" else 0.8
-    sd.poly([(cx, cy - 12.0 - dy), (cx + 5.2, cy - 8.6 - dy), (cx + 4.4, cy - 7.2 - dy),
-             (cx, cy - 9.8 - dy), (cx - 4.4, cy - 7.2 - dy), (cx - 5.2, cy - 8.6 - dy)],
-            fill=dim(PANEL_BLUEBLACK, 0.1))
-    sd.line([(cx - 5.2, cy - 8.6 - dy), (cx, cy - 12.0 - dy), (cx + 5.2, cy - 8.6 - dy)],
-            fill=lit(PANEL_BLUEBLACK, 0.5), width=0.5)
-    # Sensor/uplink block on the forward deck, ahead of the bed.
-    box3d(sd, cx - 1.8, cy - 5.8, cx + 1.8, cy - 3.8, dim(PANEL_BLUEBLACK, 0.15), edge=0.28)
-    sd.px(cx - 0.8, cy - 5.2, lit(LEGACY_GRAY, 0.25))
-    # Open cargo bed: dark floor with cross ribs, so an *empty* rover still
-    # reads as a load-carrier rather than a slab.
-    bx0, bx1 = cx + _HAU_BED_X0, cx + _HAU_BED_X1
-    by0, by1 = cy + _HAU_BED_Y0, cy + _HAU_BED_Y1
-    sd.rect([bx0, by0, bx1, by1], fill=dim(PANEL_BLUEBLACK, 0.35))
-    for ry in (1.2, 3.6, 6.0):
-        sd.line([(bx0 + 0.5, by0 + ry), (bx1 - 0.5, by0 + ry)], fill=dim(_HAU_HULL, 0.5), width=0.4)
-    _sghau_load(sd, cx, cy, frac)
-    # Bed rim rails on the player-remap ramp: the team-coloured element. Full
-    # flank-length strips rather than corner nubs (issue #86), so ownership
-    # still reads at a glance under a full, overtopping load that could
-    # otherwise swallow corner-only caps.
-    for rx in (bx0 - 0.9, bx1 + 0.1):
-        sd.rect([rx, by0 - 0.6, rx + 0.8, by1 - 0.4], fill=SUN_GOLD)
-    # Working gear: the grapple arm swings out over the prow on the harvest and
-    # dock poses. Opaque marks only -- a translucent field glow is deleted
-    # outright by the 1-bit indexed alpha (issue #72).
-    if pose != "idle":
-        arm_y = cy - 10.4
-        sd.line([(cx - 2.8, cy - 4.6), (cx - 1.8, arm_y)], fill=LEGACY_GRAY_DARK, width=0.8)
-        sd.line([(cx + 2.8, cy - 4.6), (cx + 1.8, arm_y)], fill=LEGACY_GRAY_DARK, width=0.8)
-        sd.line([(cx - 2.4, arm_y), (cx + 2.4, arm_y)], fill=GREEN_ACCENT, width=0.9)
-        for gx in (-1.8, 0.0, 1.8):
-            sd.px(cx + gx, arm_y - 1.4, lit(GREEN_ACCENT, 0.35))
-    if light_on:
-        sd.px(cx, cy - 9.2, SUN_GOLD)
+        m.strut((side * 2.0, -1.8, 0.9), (side * 2.0, 2.6, 0.9), 0.45, STEEL, cap=PANEL_BLUEBLACK)
+    # Open strut frame out to the four motors.
+    arms = ((-1, -1), (1, -1), (-1, 1), (1, 1))
+    for k, (sx, sy) in enumerate(arms):
+        if damaged and k == 1:
+            m.strut((sx * 1.3, sy * 1.8, 1.8), (sx * 2.8, sy * 2.6, 1.4), 0.4, _DRO_STRUT)
+            continue
+        ex, ey = sx * 5.0, sy * 5.8
+        m.strut((sx * 1.3, sy * 1.8, 1.8), (ex, ey, 1.9), 0.4, _DRO_STRUT)
+        m.strut((sx * 1.3, sy * 0.4, 1.2), (ex, ey, 1.9), 0.3, _DRO_STRUT, shadow=False)
+        m.prism(ex, ey, 1.4, 2.4, 0.6, LEGACY_GRAY_DARK, sides=6, top=LEGACY_GRAY_DARK)
+        ring = dim(_ROTOR_RING, 0.3) if damaged else _ROTOR_RING
+        annulus(m, ex, ey, 2.5, 2.5, 1.85, ring, sides=10, order=1)
+        if damaged:
+            blades(m, ex, ey, 2.45, 1.7, 0.5, 30 + 50 * k, dim(_ROTOR_BLADE, 0.4), order=2)
+        else:
+            blades(m, ex, ey, 2.45, 1.75, 0.55, 45.0 * spin + 30 * k, _ROTOR_BLADE, order=2)
+    return m
 
 
-def _sghau_frame(fullness, pose, light_on=True):
-    f = render(sghau_draw, SGHAU_W, SGHAU_H, fullness, pose, light_on)
-    return outline_sprite(f)
+def sgdrs_mesh(spin=0, damaged=False):
+    """Strike Drone (Consortium), "ducted-fan gunship": a clean chamfered
+    shell, four fans inside ring ducts whose lips are the owner's colour, and
+    two rocket pods slung under the body. Bigger than the Recon so the two
+    still part at a glance. Four-blade fans turn 22.5 degrees a frame."""
+    m = Mesh()
+    shell = _scorched(_DRS_SHELL, damaged, 0.55)
+    m.box(-2.0, -3.6, 1.2, 2.0, 2.6, 3.0, shell, top=lit(shell, 0.15))
+    # Chamfered nose and a dark sensor turret on the deck.
+    m.quad((-2.0, 2.6, 3.0), (2.0, 2.6, 3.0), (1.4, 4.0, 2.0), (-1.4, 4.0, 2.0), lit(shell, 0.08))
+    m.quad((-2.0, 2.6, 1.2), (-1.4, 4.0, 1.4), (1.4, 4.0, 1.4), (2.0, 2.6, 1.2), dim(shell, 0.2))
+    m.quad((-1.4, 4.0, 1.4), (-1.4, 4.0, 2.0), (1.4, 4.0, 2.0), (1.4, 4.0, 1.4), dim(shell, 0.1))
+    m.quad((-2.0, 2.6, 1.2), (-2.0, 2.6, 3.0), (-1.4, 4.0, 2.0), (-1.4, 4.0, 1.4), shell)
+    m.quad((2.0, 2.6, 3.0), (2.0, 2.6, 1.2), (1.4, 4.0, 1.4), (1.4, 4.0, 2.0), shell)
+    m.box(-1.6, -3.0, 3.0, 1.6, 0.6, 3.3, mix(shell, PANEL_BLUEBLACK, 0.3), shadow=False)
+    if not damaged:
+        # The owner's colour: a stripe down the deck and the nose chevron.
+        m.box(-0.6, -3.2, 3.3, 0.6, 0.4, 3.6, SUN_GOLD, top=lit(SUN_GOLD, 0.25), order=1, shadow=False, accent=True)
+        m.quad((-2.0, 2.6, 3.02), (2.0, 2.6, 3.02), (1.7, 3.3, 2.52), (-1.7, 3.3, 2.52), SUN_GOLD, order=1, accent=True)
+    m.prism(0, 1.2, 3.0, 3.9, 0.9, PANEL_BLUEBLACK, sides=6, top=dim(PANEL_BLUEBLACK, 0.1))
+    m.box(-0.35, 1.9, 3.3, 0.35, 2.15, 3.7, AMBER if not damaged else LEGACY_GRAY_DARK, order=1, shadow=False)
+    # Rocket pods under the body.
+    for side in (-1, 1):
+        if damaged and side == 1:
+            continue
+        m.box(side * 1.2 - 0.6, -2.4, 0.0, side * 1.2 + 0.6, 2.8, 1.2, PANEL_BLUEBLACK, top=lit(PANEL_BLUEBLACK, 0.25))
+        m.box(side * 1.2 - 0.4, 2.8, 0.2, side * 1.2 + 0.4, 3.0, 1.0, LEGACY_GRAY_DARK, order=1, shadow=False)
+    # Ducted fans on short pylons.
+    arms = ((-1, -1), (1, -1), (-1, 1), (1, 1))
+    lip = mix(LEGACY_GRAY, _DRS_DUCT, 0.4) if not damaged else dim(_DRS_DUCT, 0.4)
+    for k, (sx, sy) in enumerate(arms):
+        ex, ey = sx * 5.4, sy * 5.8
+        if damaged and k == 2:
+            m.strut((sx * 1.8, sy * 2.0, 2.0), (sx * 3.4, sy * 4.0, 1.2), 0.5, STEEL)
+            continue
+        m.strut((sx * 1.8, sy * 1.6, 2.2), (ex - sx * 1.5, ey - sy * 1.8, 2.2), 0.5, STEEL)
+        m.prism(ex, ey, 1.4, 1.6, 2.2, dim(PANEL_BLUEBLACK, 0.2), sides=10, top=dim(PANEL_BLUEBLACK, 0.2), shadow=False)
+        m.prism(ex, ey, 1.6, 2.3, 0.55, LEGACY_GRAY_DARK, sides=6, top=LEGACY_GRAY_DARK, order=1, shadow=False)
+        if not damaged:
+            blades(m, ex, ey, 2.2, 1.95, 0.6, 22.5 * spin + 15 * k, _FAN_BLADE, n=4, order=2)
+        tube_wall(m, ex, ey, 1.2, 2.9, 2.5, _scorched(LEGACY_GRAY, damaged, 0.5), sides=10, inner=dim(LEGACY_GRAY, 0.4))
+        m.solids.append([(ex + 2.5 * math.cos(a), ey + 2.5 * math.sin(a), z)
+                         for a in (0, 1.57, 3.14, 4.71) for z in (1.2, 2.9)])
+        annulus(m, ex, ey, 2.9, 2.6, 1.9, lip, sides=10, order=3)
+    return m
 
 
-def sghau_frames(fullness):
-    """One fullness variant's full frame list: idle(32) + harvest(8) +
-    dock(8) + dock-loop(7) = 55 frames, in that order (matching the Start
-    offsets wired in sequences/vehicles.yaml)."""
-    idle = rotated_frames(sghau_draw, SGHAU_W, SGHAU_H, 32, fullness=fullness, pose="idle")
-    harvest = rotated_frames(sghau_draw, SGHAU_W, SGHAU_H, 8, fullness=fullness, pose="scoop")
-    dock = [_sghau_frame(fullness, "idle" if i % 2 == 0 else "scoop") for i in range(8)]
-    dock_loop = [_sghau_frame(fullness, "idle", light_on=(i % 2 == 0)) for i in range(7)]
-    return idle + harvest + dock + dock_loop
+def drone_sheet(mesh_fn, w, h, length=DRONE_SPIN_FRAMES, **kw):
+    """Facings x Length, facing-major: 32 genuine yaws, `length` spin frames
+    each. No shadow stencil (WithShadow draws an aircraft's)."""
+    out = []
+    for f in range(DRONE_YAWS):
+        for s in range(length):
+            out.append(_mesh_render(mesh_fn(spin=s, **kw), w, h, w // 2, h // 2 + DRONE_OY, f * 360.0 / DRONE_YAWS))
+    return out
+
+
+def drone_husk_frames(mesh_fn, w, h):
+    """The shot-down drone on the ground: the damaged model (a boom snapped,
+    props stopped, scorched) at 32 yaws, with its cast shadow, since it lies
+    on the ground now."""
+    bodies, shadows = [], []
+    for f in range(DRONE_YAWS):
+        mesh = mesh_fn(damaged=True)
+        ox, oy, deg = w // 2, h // 2 + DRONE_OY, f * 360.0 / DRONE_YAWS
+        bodies.append(_mesh_render(mesh, w, h, ox, oy, deg))
+        shadows.append(render_shadow_mask(lambda sd, w_, h_: mesh.draw_shadow(sd, ox, oy, deg), w, h))
+    return bodies, shadows
+
+
+# Hauler Drone (SGHAU), "six-wheel rover with tipper": a low six-wheeled
+# chassis, a cab-less sensor nose with a plough, and a tipping scrap bin whose
+# load is the fullness. Same 34x28 frame and 55-frame layout (idle 32 +
+# harvest 8 + dock 8 + dock-loop 7) the stock harv.shp order gives it.
+SGHAU_W, SGHAU_H = 34, 28
+SGHAU_OY = 2
+SGHAU_FULLNESS_FRAC = {"empty": 0.0, "half": 0.5, "full": 1.0}
+SGHAU_DOCK_YAW = 90.0         # RCYD's DockAngle 256: west
+SGHAU_TIP_MAX = 48.0          # bin tilt at the top of the dock animation, degrees
+_HAU_HULL = mix(LEGACY_GRAY, PANEL_BLUEBLACK, 0.3)
+_HAU_BIN = mix(PALE_STEEL, GREEN_PRIMARY, 0.18)   # a pale bin, so the rust-and-steel load reads against it
+_HAU_TYRE = mix(POLE_DARK, LEGACY_GRAY_DARK, 0.5)
+_HAU_SCRAP = [lit(LEGACY_GRAY, 0.3), dim(RUST, 0.1), mix(STEEL, PALE_STEEL, 0.4), dim(LEGACY_GRAY, 0.25),
+              mix(RUST, LEGACY_GRAY, 0.5)]
+
+
+def _tipped(p, deg, hy=-6.6, hz=3.6):
+    """A bin point tilted by `deg` about the rear hinge (an axis along x at
+    y=hy, z=hz): the front of the bin rises, the load slides out the back."""
+    a = math.radians(deg)
+    y, z = p[1] - hy, p[2] - hz
+    return (p[0], hy + y * math.cos(a) - z * math.sin(a), hz + y * math.sin(a) + z * math.cos(a))
+
+
+def _tbox(m, x0, y0, z0, x1, y1, z1, col, deg, top=None, order=0, accent=False, shadow=True):
+    """An axis-aligned box in bin space, tilted with the bin."""
+    t = top or col
+    c = lambda x, y, z: _tipped((x, y, z), deg)
+    if shadow:
+        m.solids.append([c(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)])
+    m.quad(c(x0, y0, z1), c(x1, y0, z1), c(x1, y1, z1), c(x0, y1, z1), t, order, accent)
+    m.quad(c(x0, y0, z0), c(x1, y0, z0), c(x1, y0, z1), c(x0, y0, z1), col, order, accent)
+    m.quad(c(x1, y1, z0), c(x0, y1, z0), c(x0, y1, z1), c(x1, y1, z1), col, order, accent)
+    m.quad(c(x1, y0, z0), c(x1, y1, z0), c(x1, y1, z1), c(x1, y0, z1), col, order, accent)
+    m.quad(c(x0, y1, z0), c(x0, y0, z0), c(x0, y0, z1), c(x0, y1, z1), col, order, accent)
+
+
+def sghau_mesh(fullness="full", pose="idle", tip=0.0, stream=None, lamp=True, damaged=False):
+    """`pose` "idle" or "scoop" (plough down, grab tines out); `tip` the bin
+    tilt in degrees; `stream` the unload phase (0..1) or None."""
+    m = Mesh()
+    hull = _scorched(_HAU_HULL, damaged)
+    for side in (-1, 1):
+        for wy in (-5.0, 0.0, 5.0):
+            wheel_x(m, side * 2.9, side * 4.6, wy, 1.6, 1.6, _HAU_TYRE, dim(LEGACY_GRAY, 0.1))
+    m.box(-3.0, -7.0, 1.4, 3.0, 7.2, 3.4, hull, top=lit(hull, 0.15))
+    # Sensor nose: no cab, a dark eye strip, a lamp; the plough below it.
+    nose = _scorched(PALE_STEEL, damaged, 0.5)
+    m.box(-2.4, 3.8, 3.4, 2.4, 7.0, 5.0, nose, top=lit(nose, 0.12))
+    m.box(-1.8, 6.95, 4.0, 1.8, 7.2, 4.6, PANEL_BLUEBLACK, order=1, shadow=False)
+    if lamp and not damaged:
+        m.box(-0.5, 5.0, 5.0, 0.5, 6.0, 5.7, AMBER, order=1, shadow=False)
+    pz = 0.2 if pose == "scoop" else 1.0
+    blade = dim(PANEL_BLUEBLACK, 0.05)
+    m.quad((-3.4, 7.4, pz), (3.4, 7.4, pz), (3.4, 8.8, pz + 1.8), (-3.4, 8.8, pz + 1.8), blade)
+    m.quad((-3.4, 8.8, pz + 1.8), (3.4, 8.8, pz + 1.8), (3.4, 7.6, pz + 2.6), (-3.4, 7.6, pz + 2.6), lit(blade, 0.25))
+    if pose == "scoop" and not damaged:
+        for tx in (-2.0, 0.0, 2.0):
+            m.strut((tx, 7.0, 4.6), (tx, 10.2, 1.2), 0.35, PALE_STEEL, shadow=False)
+    # The tipping bin: walls, rim (the team colour), and the load inside.
+    deg = tip
+    wall = _scorched(_HAU_BIN, damaged)
+    z0, z1 = 3.6, 5.4
+    _tbox(m, -3.0, -6.6, z0, -2.6, 3.2, z1, wall, deg, top=lit(wall, 0.15))
+    _tbox(m, 2.6, -6.6, z0, 3.0, 3.2, z1, wall, deg, top=lit(wall, 0.15))
+    _tbox(m, -3.0, 2.8, z0, 3.0, 3.2, z1, wall, deg, top=lit(wall, 0.15))
+    _tbox(m, -3.0, -6.6, z0, 3.0, -6.2, z1 - 0.4, dim(wall, 0.1), deg)
+    _tbox(m, -2.6, -6.2, z0, 2.6, 2.8, z0 + 0.3, dim(hull, 0.45), deg, shadow=False)
+    rim = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
+    for x0, x1 in ((-3.05, -2.55), (2.55, 3.05)):
+        _tbox(m, x0, -6.4, z1, x1, 3.0, z1 + 0.5, rim, deg, top=lit(rim, 0.25), order=1, accent=not damaged, shadow=False)
+    frac = SGHAU_FULLNESS_FRAC[fullness]
+    if tip > 0:
+        frac *= max(0.0, 1.0 - tip / SGHAU_TIP_MAX * 0.6)
+    if frac > 0:
+        top = z0 + 1.0 + 2.2 * frac + (0.8 if frac >= 1.0 else 0.0)   # half already shows over the rim
+        y_front = -6.2 + 9.0 * min(1.0, 0.45 + 0.55 * frac)
+        _tbox(m, -2.6, -6.2, z0 + 0.3, 2.6, y_front, top - 0.8, dim(RUST, 0.25), deg, top=mix(RUST, LEGACY_GRAY, 0.3), shadow=False)
+        for k in range(6 if frac >= 1.0 else 3):
+            sx = -1.9 + (k * 37 % 9) * 0.45
+            sy = -5.6 + (k * 53 % 11) * 0.75 * frac
+            if sy > y_front - 0.8:
+                continue
+            col = _HAU_SCRAP[k % len(_HAU_SCRAP)]
+            _tbox(m, sx - 0.7, sy - 0.6, top - 1.0, sx + 0.7, sy + 0.6, top - 0.2 + (k % 2) * 0.3, col, deg,
+                  top=lit(col, 0.15), order=1, shadow=False)
+        if frac >= 1.0:
+            # Long stock overtopping the rim: the silhouette itself says laden.
+            a = _tipped((-3.4, -5.0, top + 0.1), deg)
+            b = _tipped((2.6, 1.6, top + 0.5), deg)
+            m.strut(a, b, 0.3, lit(LEGACY_GRAY, 0.4), shadow=False)
+    if stream is not None:
+        # Scrap sliding off the tipped bin's tail into the Depot's bay.
+        for k in range(4):
+            ph = (stream + k / 4.0) % 1.0
+            y = -7.4 - 1.8 * ph
+            z = 3.4 - 3.0 * ph
+            col = _HAU_SCRAP[k % len(_HAU_SCRAP)]
+            m.box(-1.2 + k * 0.7, y - 0.5, z, -0.4 + k * 0.7, y + 0.5, z + 0.8, col, top=lit(col, 0.15), shadow=False)
+    # The bin's lift ram, visible once it is raised.
+    if tip > 4:
+        m.strut((0, -2.0, 3.4), _tipped((0, 0.6, z0), deg), 0.4, PALE_STEEL, shadow=False)
+    return m
+
+
+def _hauler_frame(deg, **kw):
+    mesh = sghau_mesh(**kw)
+    ox, oy = SGHAU_W // 2, SGHAU_H // 2 + SGHAU_OY
+    body = _mesh_render(mesh, SGHAU_W, SGHAU_H, ox, oy, deg)
+    shadow = render_shadow_mask(lambda sd, w_, h_: mesh.draw_shadow(sd, ox, oy, deg), SGHAU_W, SGHAU_H)
+    return body, shadow
+
+
+def sghau_sheet(fullness):
+    """idle(32) + harvest(8 facings) + dock(8) + dock-loop(7) = 55 frames,
+    the order sequences/vehicles.yaml's Starts index. The dock frames are
+    drawn at the Depot's DockAngle (west): the bin tips up, then the load
+    streams out of the tail on the loop."""
+    frames = [_hauler_frame(f * 360.0 / 32, fullness=fullness) for f in range(32)]
+    frames += [_hauler_frame(f * 45.0, fullness=fullness, pose="scoop") for f in range(8)]
+    frames += [_hauler_frame(SGHAU_DOCK_YAW, fullness=fullness, tip=SGHAU_TIP_MAX * (i + 1) / 8) for i in range(8)]
+    frames += [_hauler_frame(SGHAU_DOCK_YAW, fullness=fullness, tip=SGHAU_TIP_MAX, stream=i / 7.0, lamp=i % 2 == 0)
+               for i in range(7)]
+    return [b for b, _ in frames], [s for _, s in frames]
+
+
+def sghau_husk_sheet(laden):
+    frames = [_hauler_frame(f * 360.0 / 32, fullness="full" if laden else "empty", damaged=True, lamp=False)
+              for f in range(32)]
+    return [b for b, _ in frames], [s for _, s in frames]
+
+
+def sghau_draw(sd, w, h, fullness="full", pose="idle"):
+    """draw_fn for the cameo fallback (the shipped cameo is photographic)."""
+    sghau_mesh(fullness=fullness, pose=pose).draw(sd, w // 2, h // 2 + SGHAU_OY, 225.0)
+
+
+def sgdro_body_draw(sd, w, h, spin=0):
+    sgdro_mesh(spin=spin).draw(sd, w // 2, h // 2 + DRONE_OY, 225.0)
+
+
+def sgdrs_body_draw(sd, w, h, spin=0):
+    sgdrs_mesh(spin=spin).draw(sd, w // 2, h // 2 + DRONE_OY, 225.0)
 
 
 # ---------------------------------------------------------------------------
@@ -4835,76 +5040,6 @@ def _conduit_stub(sd, x0, x1, y):
     sd.line([(x0, y), (x1, y)], fill=dim(SUN_GOLD, 0.15))
 
 
-# --- Hauler Drone husk -----------------------------------------------------
-
-def sghau_husk_draw(sd, w, h, laden=False):
-    """Wrecked Hauler Drone: the rover burnt out and sitting on its rims, the
-    prow plough torn off at the mounts, one bogie sprung out of line and the
-    bed split open.
-
-    Its own silhouette rather than HARV's (hhusk2.shp): a Hauler Drone that
-    dies into an Ore Truck wreck undoes exactly the identity issue #34's
-    follow-up pass was for. Redrawn with the intact rover (see sghau_draw) so
-    the wreck is recognisably the same vehicle -- a burnt hex sled left behind
-    by a six-wheeled rover reads as a different unit's husk."""
-    cx, cy = w // 2, h // 2
-    # Burnt metal, not black: a 14px wreck under a 1px dark outline has no
-    # room to lose contrast, and stock hhusk2.shp is a mid-tone scorched olive
-    # rather than a silhouette.
-    char = mix(dim(LEGACY_GRAY, 0.22), RUST, 0.22)
-    # Wheels: the middle pair blown clear on one side, the rest sitting flat.
-    for side in (-1, 1):
-        for k, wy in enumerate(_HAU_WHEEL_Y):
-            if side < 0 and k == 1:
-                continue
-            x0, x1 = cx + side * 4.0, cx + side * (7.4 if k != 2 else 6.8)
-            sd.rect([min(x0, x1), cy + wy - 1.7, max(x0, x1), cy + wy + 1.7],
-                    fill=dim(POLE_DARK, 0.1))
-    # The sprung wheel, off the hull and canted.
-    sd.poly([(cx - 10.4, cy - 1.6), (cx - 7.2, cy - 0.4), (cx - 7.8, cy + 2.6),
-             (cx - 11.0, cy + 1.4)], fill=POLE_DARK)
-    # Hull, canted: the near-side plating collapses, so the chassis reads bent.
-    sd.poly([(cx + 0.6, cy - 10.2), (cx + 3.0, cy - 8.0), (cx + 4.2, cy - 5.6),
-             (cx + 3.6, cy + 9.0), (cx - 4.4, cy + 8.6), (cx - 4.0, cy - 6.0),
-             (cx - 2.0, cy - 8.4)], fill=char)
-    sd.line([(cx - 3.6, cy - 5.6), (cx - 3.2, cy + 8.0)], fill=lit(char, 0.26), width=0.6)
-    # Buckled deck plate peeled up out of the forward hull.
-    sd.poly([(cx - 1.6, cy - 7.0), (cx + 2.6, cy - 5.6), (cx + 1.8, cy - 3.0),
-             (cx - 2.2, cy - 4.4)], fill=dim(char, 0.3))
-    sd.line([(cx - 1.6, cy - 7.0), (cx + 2.6, cy - 5.6)], fill=lit(char, 0.4), width=0.5)
-    # Torn plough mounts: two bent stubs where the blade used to sit.
-    sd.line([(cx - 3.4, cy - 8.6), (cx - 5.2, cy - 10.6)], fill=lit(char, 0.15), width=0.9)
-    sd.line([(cx + 2.6, cy - 9.0), (cx + 4.0, cy - 11.2)], fill=lit(char, 0.15), width=0.9)
-    # Cargo bed, split down the near side: the breach is the dark, the hull
-    # around it stays readable.
-    sd.rect([cx - 3.4, cy - 2.0, cx + 3.0, cy + 7.6], fill=dim(char, 0.42))
-    sd.poly([(cx - 1.8, cy - 1.0), (cx + 2.2, cy - 0.2), (cx + 1.6, cy + 6.6), (cx - 2.2, cy + 6.0)],
-            fill=DAMAGE_SCORCH)
-    if laden:
-        # The load it was carrying, part burnt in the bed and part thrown out
-        # over the tailgate -- the laden/empty split has to read from the
-        # wreck the same way it read from the rover.
-        for x in range(int(cx - 2), int(cx + 3)):
-            for y in range(int(cy + 1), int(cy + 7)):
-                if (x * 5 + y * 3) % 3:
-                    sd.px(x, y, mix(_sghau_scrap_col(x, y), DAMAGE_SCORCH, 0.35))
-        for i, (dx, dy) in enumerate(((6.0, 8.0), (-6.0, 9.0), (2.5, 10.5), (-2.0, 9.5))):
-            sd.rect([cx + dx, cy + dy, cx + dx + 1.2, cy + dy + 0.8],
-                    fill=RUST if i % 2 else dim(LEGACY_GRAY, 0.2))
-    # A little scattered wreckage, kept tight to the hull: isolated single
-    # pixels each pick up their own shadow rim and read as speckle.
-    for i, (dx, dy) in enumerate(((-9.5, -6.5), (9.0, 6.5), (-1.0, -11.5))):
-        sd.rect([cx + dx, cy + dy, cx + dx + 1, cy + dy + 0.6],
-                fill=LEGACY_GRAY_DARK if i % 2 else dim(char, 0.4))
-    _embers(sd, [(cx - 2, cy - 4), (cx + 3, cy + 4)])
-
-
-def sghau_husk_frames(laden):
-    """32 facings, matching the intact sled's layout and hhusk2.shp's own."""
-    bodies = rotated_frames(sghau_husk_draw, SGHAU_W, SGHAU_H, 32, laden=laden)
-    return bodies, [silhouette_shadow(b, 1, 1) for b in bodies]
-
-
 # Buildings whose team-coloured pixels have to be re-stamped at native
 # resolution after the supersampled downscale (see _sgrel_accents).
 
@@ -5214,13 +5349,16 @@ def main():
     # ground shadow gets the turning rotors for free; and it keeps the rule that
     # an actor with bespoke art doesn't wear a generic overlay for a part its
     # own sprite draws.
-    for name, draw_fn, fw, fh in (
-        ("sgdro", sgdro_body_draw, 32, 30),
-        ("sgdrs", sgdrs_body_draw, 36, 32),
+    # Since issue #155 they are Mesh solids at 32 genuine yaws (drone_sheet).
+    for name, mesh_fn, draw_fn, fw, fh in (
+        ("sgdro", sgdro_mesh, sgdro_body_draw, SGDRO_W, SGDRO_H),
+        ("sgdrs", sgdrs_mesh, sgdrs_body_draw, SGDRS_W, SGDRS_H),
     ):
-        frames = rotated_anim_frames(draw_fn, fw, fh, n=32, length=DRONE_SPIN_FRAMES)
+        frames = drone_sheet(mesh_fn, fw, fh)
         assert len(frames) == 32 * DRONE_SPIN_FRAMES, "Facings x Length must equal the sheet"
-        save_pngsheet(sheet_of(frames, fw, fh), f"{name}.png", fw, fh, len(frames), indexed=True)
+        save_pngsheet(indexed_strip(frames, None, fw, fh), f"{name}.png", fw, fh, len(frames), indexed=True)
+        bodies, shadows = drone_husk_frames(mesh_fn, fw, fh)
+        save_pngsheet(indexed_strip(bodies, shadows, fw, fh), f"{name}husk.png", fw, fh, len(bodies), indexed=True)
         save_pngsheet(make_icon(draw_fn, fw, fh, label=ICON_LABELS.get(name)), f"{name}icon.png", ICON_W, ICON_H, 1)
 
     # Hauler Drone (SGHAU): three parallel fullness-state images, identical
@@ -5228,14 +5366,15 @@ def main():
     # shared icon (fullness has no icon variant, matching harv/harvempty/
     # harvhalf's own Inherits: harv icon reuse).
     for fullness, filename in (("full", "sghau.png"), ("half", "sghauhalf.png"), ("empty", "sghauempty.png")):
-        frames = sghau_frames(fullness)
-        save_pngsheet(sheet_of(frames, SGHAU_W, SGHAU_H), filename, SGHAU_W, SGHAU_H, len(frames), indexed=True)
+        bodies, shadows = sghau_sheet(fullness)
+        assert len(bodies) == 55
+        save_pngsheet(indexed_strip(bodies, shadows, SGHAU_W, SGHAU_H), filename, SGHAU_W, SGHAU_H, len(bodies), indexed=True)
     # This procedural icon is a fallback only -- "sghau" is in gen_photo_cameos.py's
     # CROPS, whose photographic cameo is what actually ships. Re-run that script
     # after this one any time sghau_draw() changes, or the shipped cameo reverts
     # to this flatter placeholder (happened once already -- issue #86 follow-up).
     save_pngsheet(
-        make_icon(sghau_draw, SGHAU_W, SGHAU_H, "full", "idle", label=ICON_LABELS["sghau"]),
+        make_icon(sghau_draw, SGHAU_W, SGHAU_H, fullness="full", label=ICON_LABELS["sghau"]),
         "sghauicon.png", ICON_W, ICON_H, 1,
     )
 
@@ -5244,7 +5383,7 @@ def main():
     # two stock Ore Truck husks, which put back the exact sprite collision the
     # Hauler Drone was given its own art to end.
     for laden, filename in ((True, "sghauhuskfull.png"), (False, "sghauhusk.png")):
-        bodies, shadows = sghau_husk_frames(laden)
+        bodies, shadows = sghau_husk_sheet(laden)
         save_pngsheet(indexed_strip(bodies, shadows, SGHAU_W, SGHAU_H), filename,
                       SGHAU_W, SGHAU_H, len(bodies), indexed=True)
 
