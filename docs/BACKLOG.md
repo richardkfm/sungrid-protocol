@@ -6406,3 +6406,15 @@ approved from an animated before/after GIF.
 **Package closed (2026-12-14).** B4 (Arc Turret, Grid Defense Turret, Disruptor Trooper, Solar Array, Advanced Solar
 Array) was shown to the owner with design options and kept as it is: "they are fine as they are". Issue #150's package
 ends with B1-B3 and the Battery Bank.
+
+### 156. macOS release package missing since beta14
+
+**Status:** fixed (2026-12-14). Type: packaging/CI.
+
+The Release Packaging workflow's macOS job ran on `runs-on: macos-14`, which GitHub no longer serves: the job was
+cancelled one second in with the annotation "The configuration 'macos-14-arm64-us-default' is not supported", and
+beta14, beta15 and beta16 shipped Linux and Windows packages only (beta13 is the last release with a `.dmg`). Nothing
+reported it because a cancelled job does not fail the run loudly and the packaging workflow only runs on tags.
+Fix: `runs-on: macos-15` (also Apple Silicon, so the build is otherwise unchanged). A tag builds with the workflow
+file at its own commit, so beta16 cannot be repaired after the fact; the next tag carries the fix. When a release is
+tagged, check that all three platform jobs succeeded and the release lists the `.dmg`, not only that the run finished.
