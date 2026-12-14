@@ -86,7 +86,7 @@ because of the mod. A **Mac host** could not be reached over Tailscale even with
 "Unknown error" on connect is the engine's 5-second TCP timeout (packets dropped), not a refusal. Crashes land in
 `<SupportDir>/Logs/exception-*.log`, not only the terminal.
 
-Releases: `alpha1` … `alpha39`, then `beta01` … `beta10` (`CHANGELOG.md`'s release history maps every issue onto its tag). `alpha17` was the first run in the repo's history where all three
+Releases: `alpha1` … `alpha39`, then `beta01` … `beta16` (`CHANGELOG.md`'s release history maps every issue onto its tag). `alpha17` was the first run in the repo's history where all three
 platform jobs (Linux AppImage, Windows installer, macOS DMG) succeeded together — Windows was fixed
 twice (issues #21, #23) and macOS twice (issues #29, #30).
 

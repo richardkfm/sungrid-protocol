@@ -6,8 +6,8 @@ parentheses refer to `docs/BACKLOG.md`, which holds the full engineering detail 
 (GitHub Issues is disabled on this repo, so the backlog file is the issue tracker).
 
 Pre-built packages for each tagged version are on the
-[Releases](https://github.com/richardkfm/sungrid-protocol/releases) page. Latest release: **beta14** (issue #149: plain Grid Reserve
-again by default - Day/Night Cycle off, Easy Grid Broker AI as the default bot - plus the fixes from issues #144-#148). **Testing a release?** Start with the
+[Releases](https://github.com/richardkfm/sungrid-protocol/releases) page. Latest release: **beta16** (issues #152-#155: no solar
+panels on buildings that make no solar power, calmer build-ups, and the tech buildings, drones and drone bays redesigned). **Testing a release?** Start with the
 [beta tester guide](docs/BETA_TESTING.md) and report through the
 [issue forms](https://github.com/richardkfm/sungrid-protocol/issues/new/choose).
 
@@ -99,6 +99,17 @@ The detailed entries below track every issue through #119, plus #132; this list 
   cliff the Depot had been placed next to. That tile now belongs to the Depot: the placement preview shows it, nothing
   can be built on it, and the Depot can only be placed where it is open ground. The small concrete pad now lies on
   that tile (issue #148).
+- **beta15**: the first batch of the roster redesign (issue #150): the **Recycling Depot** is an open scrap bay under a
+  gantry crane, the **Smart Grid Relay** a fuel-cell drum with pulsing slits, the **Hydrogen Plant** a hall beside its
+  tanks; the **Battery Bank** looks like one huge battery with terminal posts, its gold gauge shows the Reserve that
+  bank really holds, and with the Day/Night Cycle on a blue column shows its stored energy (issue #151).
+- **beta16**: **only power buildings carry solar panels** now - the Construction Yard, Refinery, War Factory, both
+  barracks and the Depot have planted green roofs instead (issue #152); **calmer build-ups**: the foundation first,
+  then the walls rising course by course at their real size inside scaffolding, instead of the whole building
+  stretching up like a balloon (issue #153); the **Cryptominer**, **Datacenter**, **Resilience Shelter**, **Sensor
+  Array** and **Seed Vault** redesigned and animated (issue #154); the **Recon** and **Strike Drones** and the **Hauler
+  Drone** drawn from every angle, the Hauler tipping its bin at the Depot, and new **Drone Bay** and **Aerial Fab**
+  buildings with the drones parked on them (issue #155).
 - **beta10**: a town and one or two hamlets of stock houses, fences, poles and crop fields on the 22
   four-to-six-player maps that had the fewest (issue #131); bots that actually fly their drones and aircraft, and a
   pair of late drones for Easy Grid Broker (issue #132); four new large maps made for the mod - Reclaimed Grid and
