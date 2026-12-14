@@ -686,7 +686,7 @@ is the regression check.
     (fuel-cell drum, pulsing accent slits), Hydrogen Plant (cylinders kept, hall with cell roof, animated in `ANIM`);
     the Wind Turbine stays as it was at the owner's call. **Panels only on power buildings (issue #152, the owner's rule):** `pv_field()` / `pv_panel()` belong on the
     Solar Arrays and the Hydrogen Plant only; every other roof is `planted_roof()` (irregular marks - a seamed metal
-    roof or any regular grid still reads as panels) or `green_roof()`, with a tree beside the building where one fits. First drafts the owner turned down, so don't re-propose
+    roof or any regular grid still reads as panels) or `green_roof()`, with a tree beside the building where one fits. B3 is done (issue #154): Cryptominer as three stacked shipping-container rigs with turning fans, Datacenter as a glass campus with cooling towers venting (`beacon` frames), Shelter as an earth-bermed bunker with a pulsing emitter (`pulse` in `ANIM`, 8 frames), Sensor Array as a lattice mast with a sweeping phased-array panel, Seed Vault (`bio`, `gen_world_scenery.py`) as an entrance in a turfed hill whose door slit shimmers (4 idle frames now). First drafts the owner turned down, so don't re-propose
     them: Depot as hopper and shredder, Relay as transformer and mast, a taller turbine, spherical hydrogen tanks. Regenerating rewrites
     about twenty unrelated sheets by a handful of pixels here (library drift, as with `harv*.png`) - restore every
     sheet you did not mean to change from git.

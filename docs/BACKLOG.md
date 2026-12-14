@@ -6345,3 +6345,27 @@ stock `fcommake.shp` does), which on the `Mesh` solids read as the building bein
 - Still monochrome until the last frame (`construction_tint`), still 9 frames (`MAKE_FRAMES`), so no sequence changed.
 - Checks: `--check-missing-sprites` clean; only `*make.png` sheets changed, unrelated sheets rewritten by drift
   restored from git.
+
+### 154. Redesign batch B3: the tech buildings
+
+**Status:** done, not verified in a live client. Third batch of issue #150's package, each design chosen by the owner
+before drawing and approved from an animated before/after GIF (with issue #153's build-up).
+
+- **Cryptominer** (`sgcry`, "container rigs"): three stacked, salvaged shipping containers (rust, teal, grey) with
+  green tops, status pips and turning fans (`_cry_fan()`, a flat blade bar 45 degrees a frame); the strained sheet
+  shows amber fault pips.
+- **Datacenter for AI** (`sgdai`, "glass campus"): glass curtain walls on both visible faces (`Flat` glass with dark
+  mullions), a green roof with a plant room and an AC unit, a gold canopy over the entrance, an antenna whose lamp
+  blinks, and two cooling towers whose vapour puff follows the `beacon` frame; a tree at the left corner.
+- **Resilience Shelter** (`sgshl`, "earth-bermed bunker"): a turf berm and dome with a concrete portal box (green roof,
+  wing walls, pale blast doors, gold band) and an emitter mast whose ring pulses; `ANIM` gives it 8 idle frames
+  (`pulse`), the same count as before.
+- **Sensor Array** (`sgsns`, "phased-array mast"): an equipment cabinet with a green roof beside a four-leg lattice mast
+  carrying a ribbed flat panel tilted 20 degrees that sweeps (`sweep`), with a back face and a gold beacon; the damaged
+  frame drops the panel onto the plinth.
+- **Seed Vault** (`bio`, `gen_world_scenery.py`, "vault in a hillside"): a smooth turfed hill with clumps and rocks, a
+  concrete entrance wedge with ribs and a door, and a light slit over the door and on the lit side that shimmers
+  (`glow`). `sequences/structures.yaml`'s `bio:` is now idle 4 frames (`Tick` 250), damaged idle at 4, dead at 5.
+- Photographic cameos unchanged. Panels: none (issue #152's rule).
+- Checks: `--check-missing-sprites` and `--check-yaml` clean; frame counts unchanged except the Seed Vault's idle;
+  unrelated sheets rewritten by drift restored from git.
