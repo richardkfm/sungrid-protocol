@@ -18,8 +18,8 @@ What it writes, by proposal:
       sgexhaust.png   its exhaust puff, 3 frames, 8x8 (Missile TrailImage).
   B5  sgpips.png      drone uplink status pips: uplink / degraded / offline,
                       7x7 truecolor (WithDecoration on the chrome palette).
-  B6  sgdrohusk.png   shot-down Recon Drone, 32 facings x 1, 32x30.
-      sgdrshusk.png   shot-down Strike Drone, 32 facings x 1, 36x32.
+  B6  (sgdrohusk.png / sgdrshusk.png, the shot-down drones, are written by
+      gen_concept_art.py since issue #155, from the drones' own meshes.)
       sgdronecrash.png the ground impact, 8 frames, 28x28: dust and a spark
                       burst, no fire (`drone_crash` in `explosion`).
       sghausmoke.png  the Hauler husk's smoke plume, 8 frames, 34x28
@@ -57,7 +57,7 @@ from gen_concept_art import (
     lit, dim, mix, sphere,
     rotated_frames, sheet_of, sheet_of_indexed, indexed_strip,
     silhouette_shadow, save_pngsheet, canvas,
-    _drone_boom, DRONE_SPIN_FRAMES,
+    DRONE_SPIN_FRAMES,
     DISR_W, DISR_H, DISR_CX, DISR_GROUND,
 )
 
@@ -230,93 +230,6 @@ def pip_image(col):
 # ---------------------------------------------------------------------------
 # B6. Shot-down drones, the crash, the Hauler husk's smoke
 # ---------------------------------------------------------------------------
-
-def _dead_rotor(sd, cx, cy, r, ang, tint=(0xA8, 0xA8, 0x9C)):
-    """A stopped two-blade rotor: no ring, no leading-edge highlight, just the
-    blade at a fixed angle -- the swept ring is what said 'turning'."""
-    a = math.radians(ang)
-    dx, dy = r * 0.95 * math.cos(a), -r * 0.95 * math.sin(a)
-    sd.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], fill=dim(tint, 0.3), width=0.8)
-    sd.px(cx - 0.5, cy - 0.5, LEGACY_GRAY_DARK)
-
-
-def _soot(sd, spots):
-    for x, y in spots:
-        sd.px(x, y, DAMAGE_SCORCH)
-
-
-def sgdro_husk_draw(sd, w, h):
-    """The Recon Drone after the hit: three rotors stopped, the fourth boom
-    snapped short with its rotor gone, the airframe scorched, the nav strip
-    still the owner's colour so the wreck is still legible as theirs. Same
-    frame size and silhouette family as sgdro_body_draw, so the live-to-husk
-    swap at the moment of death never pops in size."""
-    cx, cy = w // 2, h // 2
-    arms = ((-1, -1), (1, -1), (-1, 1), (1, 1))
-    char = mix(dim(GREEN_PRIMARY, 0.45), DAMAGE_SCORCH, 0.35)
-    for k, (dx, dy) in enumerate(arms):
-        if k == 1:
-            # Snapped boom: a short stub with a bent tip.
-            _drone_boom(sd, cx, cy, cx + dx * 3.0, cy + dy * 2.2, LEGACY_GRAY_DARK, 1.0)
-            sd.line([(cx + dx * 3.0, cy + dy * 2.2), (cx + dx * 3.8, cy + dy * 0.9)],
-                    fill=dim(LEGACY_GRAY_DARK, 0.2), width=0.9)
-        else:
-            _drone_boom(sd, cx, cy, cx + dx * 5.6, cy + dy * 4.0, LEGACY_GRAY_DARK, 1.0)
-    for k, (dx, dy) in enumerate(arms):
-        if k == 1:
-            continue
-        _dead_rotor(sd, cx + dx * 5.6, cy + dy * 4.0, 2.2, ang=20 + 55 * k)
-    sd.poly([(cx, cy - 5.4), (cx + 2.8, cy - 2.0), (cx + 2.6, cy + 3.0), (cx, cy + 5.2),
-             (cx - 2.6, cy + 3.0), (cx - 2.8, cy - 2.0)], fill=dim(char, 0.3))
-    sd.poly([(cx, cy - 4.4), (cx + 2.0, cy - 1.6), (cx + 1.6, cy + 2.0), (cx, cy + 3.4),
-             (cx - 1.9, cy + 2.0), (cx - 2.2, cy - 1.6)], fill=char)
-    sd.poly([(cx - 0.2, cy - 3.6), (cx + 1.0, cy - 1.6), (cx - 0.4, cy + 1.4), (cx - 1.7, cy - 1.4)],
-            fill=lit(char, 0.18))
-    # Gimbal gone dark; a torn panel over it.
-    sphere(sd, cx - 1.4, cy - 2.2, cx + 1.4, cy + 0.6, dim(LEGACY_GRAY, 0.4), steps=3, lit_f=0.2)
-    _soot(sd, [(cx + 1, cy - 1), (cx - 2, cy + 1), (cx + 2, cy + 2)])
-    sd.rect([cx - 0.8, cy + 3.0, cx + 0.8, cy + 4.4], fill=SUN_GOLD)
-
-
-def sgdrs_husk_draw(sd, w, h):
-    """The Strike Drone after the hit: rotors stopped, one rear boom bent
-    double, one munition rail empty, hull scorched; tail flash kept on the
-    remap ramp. Frame size and family as sgdrs_body_draw."""
-    cx, cy = w // 2, h // 2
-    arms = ((-1, -1), (1, -1), (-1, 1), (1, 1))
-    char = mix(PANEL_BLUEBLACK, DAMAGE_SCORCH, 0.4)
-    for k, (dx, dy) in enumerate(arms):
-        if k == 2:
-            # Bent boom: out, then folded back toward the hull.
-            _drone_boom(sd, cx, cy, cx + dx * 4.6, cy + dy * 3.4, LEGACY_GRAY_DARK, 1.2)
-            sd.line([(cx + dx * 4.6, cy + dy * 3.4), (cx + dx * 3.2, cy + dy * 5.6)],
-                    fill=dim(LEGACY_GRAY_DARK, 0.2), width=1.0)
-        else:
-            _drone_boom(sd, cx, cy, cx + dx * 6.6, cy + dy * 4.8, LEGACY_GRAY_DARK, 1.2)
-        if dy == -1 and dx == -1:
-            # The one rail still loaded; the other was fired or torn away.
-            mx, my = cx + dx * 4.2, cy + dy * 3.0
-            sd.poly([(mx - 1.0, my - 1.4), (mx + 1.0, my - 1.4), (mx + 1.0, my + 1.6),
-                     (mx, my + 2.5), (mx - 1.0, my + 1.6)], fill=dim(PANEL_BLUEBLACK, 0.18))
-    for k, (dx, dy) in enumerate(arms):
-        if k == 2:
-            _dead_rotor(sd, cx + dx * 3.2, cy + dy * 5.6, 2.0, ang=70)
-        else:
-            _dead_rotor(sd, cx + dx * 6.6, cy + dy * 4.8, 2.5, ang=10 + 50 * k)
-    sd.poly([(cx, cy - 6.0), (cx + 3.4, cy - 2.6), (cx + 3.2, cy + 3.6), (cx, cy + 5.8),
-             (cx - 3.2, cy + 3.6), (cx - 3.4, cy - 2.6)], fill=dim(char, 0.3))
-    sd.poly([(cx, cy - 5.0), (cx + 2.5, cy - 2.2), (cx + 2.1, cy + 2.6), (cx, cy + 4.0),
-             (cx - 2.2, cy + 2.6), (cx - 2.6, cy - 2.2)], fill=char)
-    sd.poly([(cx - 0.2, cy - 4.2), (cx + 1.3, cy - 2.2), (cx - 0.4, cy + 1.2), (cx - 1.9, cy - 1.8)],
-            fill=lit(char, 0.22))
-    sphere(sd, cx - 1.6, cy - 0.6, cx + 1.6, cy + 2.6, dim(LEGACY_GRAY, 0.45), steps=3, lit_f=0.2)
-    _soot(sd, [(cx + 1, cy - 3), (cx - 2, cy), (cx + 2, cy + 1), (cx, cy - 1)])
-    sd.poly([(cx - 1.1, cy + 3.8), (cx + 1.1, cy + 3.8), (cx, cy + 5.4)], fill=SUN_GOLD)
-
-
-def husk_frames(draw_fn, w, h):
-    return rotated_frames(draw_fn, w, h, n=32, outlined=True)
-
 
 CRASH_W, CRASH_H = 28, 28
 CRASH_FRAMES = 8
@@ -521,10 +434,8 @@ def main():
     pips = [pip_image(col) for _, col in PIP_STATES]
     save_pngsheet(sheet_of(pips, PIP_W, PIP_H), "sgpips.png", PIP_W, PIP_H, len(pips))
     # B6
-    for name, fn, w, h in (("sgdrohusk", sgdro_husk_draw, 32, 30), ("sgdrshusk", sgdrs_husk_draw, 36, 32)):
-        frames = husk_frames(fn, w, h)
-        assert len(frames) == 32
-        save_pngsheet(sheet_of(frames, w, h), f"{name}.png", w, h, len(frames), indexed=True)
+    # The two shot-down drone husks moved to gen_concept_art.py in issue #155:
+    # they are the drones' own Mesh models, damaged, at 32 yaws.
     crash = crash_frames()
     fx_save(fx_strip(crash, CRASH_W, CRASH_H), "sgdronecrash.png", CRASH_W, CRASH_H, len(crash))
     smoke = smoke_frames()

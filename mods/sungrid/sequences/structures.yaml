@@ -640,9 +640,12 @@ sgdrn:
 sgdra:
 	Defaults:
 		Filename: sgdra.png
+	# The gantry trolley sweeps and the weld sparks (issue #155); the damaged bay is still.
 	idle:
+		Length: 8
+		Tick: 140
 	damaged-idle:
-		Start: 1
+		Start: 8
 	make:
 		Filename: sgdramake.png
 		Length: *
