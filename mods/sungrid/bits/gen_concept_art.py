@@ -553,6 +553,32 @@ class Flat(tuple):
     __slots__ = ()
 
 
+BUILD_CLIP = {"z": None, "top": 0.0, "edges": []}
+SCAFFOLD = (0xD2, 0xCC, 0xBE)   # galvanised poles; the build-up is greyscale anyway
+SCAFFOLD_R = 0.42               # a pole about 0.8 px wide: thinner vanishes in the 1-bit alpha
+SCAFFOLD_GAP = 0.8              # poles stand just off the wall
+SCAFFOLD_LIFT = 3.2             # how far the scaffold reaches above the open course
+SCAFFOLD_MIN = 5.0              # smaller solids (vents, lamps, drums) get no scaffold
+
+
+def _clip_below(verts, z):
+    """A convex face cut to the part at or below height z (Sutherland-Hodgman
+    against one plane), and the cut segment if the plane crossed it."""
+    out, cut = [], []
+    n = len(verts)
+    for i in range(n):
+        a, b = verts[i], verts[(i + 1) % n]
+        ain, bin_ = a[2] <= z + 1e-6, b[2] <= z + 1e-6
+        if ain:
+            out.append(a)
+        if ain != bin_:
+            t = (z - a[2]) / (b[2] - a[2])
+            q = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), z)
+            out.append(q)
+            cut.append(q)
+    return out, (cut if len(cut) == 2 else [])
+
+
 class Mesh:
     """A handful of convex quads, drawn back-to-front with per-face flat
     shading. Deliberately tiny: no clipping, no z-buffer, no textures -- at
@@ -562,6 +588,7 @@ class Mesh:
     def __init__(self):
         self.faces = []
         self.solids = []   # vertex groups, one per solid, for the cast shadow
+        self.no_scaffold = set()   # indices into solids that a build-up never scaffolds (trees)
 
     def poly(self, verts, color, order=0, accent=False):
         """`accent=True` marks a face as team-coloured: it is drawn like any
@@ -640,11 +667,27 @@ class Mesh:
         white and everything else black (an occlusion-correct coverage mask
         for the accent re-stamp); mode="accent" paints only the accent faces,
         in their shaded colours, ignoring occlusion (the colour source for the
-        same re-stamp -- see mesh_frame())."""
+        same re-stamp -- see mesh_frame()).
+
+        While make_frames() has set BUILD_CLIP["z"], every face is cut at that
+        height (the build-up's rising course line) and the cut edges are
+        collected in BUILD_CLIP["edges"]; BUILD_CLIP["top"] records the
+        highest vertex drawn, which is how make_frames() learns a model's
+        height without knowing which model it is."""
+        clip = BUILD_CLIP["z"]
+        faces = self._oriented(deg)
+        scaffold = self._scaffold(clip)._oriented(deg) if clip is not None and mode is None else []
         out = []
-        for verts, color, order, accent in self._oriented(deg):
+        for k, (verts, color, order, accent) in enumerate(faces + scaffold):
             if mode == "accent" and not accent:
                 continue
+            BUILD_CLIP["top"] = max(BUILD_CLIP["top"], max(p[2] for p in verts))
+            if clip is not None and k < len(faces):
+                verts, cut = _clip_below(verts, clip)
+                if len(verts) < 3:
+                    continue
+                if cut and mode is None:
+                    BUILD_CLIP["edges"].append([_project(p, ox, oy) for p in cut])
             n = _face_normal(verts)
             if _v_dot(n, MESH_VIEW) <= 0.015:      # back face
                 continue
@@ -660,6 +703,34 @@ class Mesh:
         out.sort(key=lambda t: t[0])
         for _, pts, col in out:
             sd.poly(pts, fill=col, outline=col)
+
+    def _scaffold(self, clip):
+        """Build-up scaffolding (issue #153): around every solid the rising
+        course line is cutting through and that is at least SCAFFOLD_MIN
+        across, four corner poles from its foot to a little above the course
+        line, and a rail round them at the top -- thin struts, so painter's
+        order hides the far ones behind the walls like any other face."""
+        sc = Mesh()
+        for i, solid in enumerate(self.solids):
+            if i in self.no_scaffold:
+                continue
+            xs = [p[0] for p in solid]
+            ys = [p[1] for p in solid]
+            zs = [p[2] for p in solid]
+            z0, z1 = min(zs), max(zs)
+            if not (z0 < clip < z1 - 0.5):
+                continue
+            if max(xs) - min(xs) < SCAFFOLD_MIN or max(ys) - min(ys) < SCAFFOLD_MIN:
+                continue
+            x0, x1 = min(xs) - SCAFFOLD_GAP, max(xs) + SCAFFOLD_GAP
+            y0, y1 = min(ys) - SCAFFOLD_GAP, max(ys) + SCAFFOLD_GAP
+            zt = min(clip + SCAFFOLD_LIFT, z1 + 0.6)
+            ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            for x, y in ring:
+                sc.strut((x, y, z0), (x, y, zt), SCAFFOLD_R, SCAFFOLD, shadow=False)
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                sc.strut((ax, ay, zt - 0.3), (bx, by, zt - 0.3), SCAFFOLD_R * 0.8, SCAFFOLD, shadow=False)
+        return sc
 
     def draw_shadow(self, sd, ox, oy, deg=0.0, color=(0, 0, 0, 255)):
         """Flatten each solid onto the ground plane along the shadow slant and
@@ -1156,6 +1227,7 @@ LEAF_SAGE = (136, 172, 108)
 LEAF_MID = (104, 136, 92)
 LEAF_DARK = (76, 100, 60)
 LEAF_DEEP = (60, 84, 48)
+FLOWER_GOLD_SAFE = (200, 200, 168)  # pale cream flower speck, well off the gold remap ramp
 SOIL = (100, 80, 56)                # palette 32
 BARK = (72, 56, 40)
 
@@ -1191,6 +1263,7 @@ def tree(m, x, y, z, h=8.0, r=5.0):
     m.strut((x, y, z), (x, y, z + h * 0.62), 0.7, BARK, cap=BARK)
     base = z + h * 0.5
     m.prism(x, y, base, base + h * 0.26, r, LEAF_DEEP, sides=9, top=LEAF_DARK)
+    m.no_scaffold.add(len(m.solids) - 1)
     m.prism(x + 0.4, y - 0.4, base + h * 0.26, base + h * 0.46, r * 0.74, dim(LEAF_MID, 0.1), sides=9, top=LEAF_MID, shadow=False)
     m.prism(x - 0.3, y + 0.3, base + h * 0.46, base + h * 0.6, r * 0.42, LEAF_MID, sides=7, top=LEAF_SAGE, shadow=False)
 
@@ -1238,9 +1311,9 @@ def vines(m, x, y0, y1, z0, z1, salt=0, dark=False):
         m.box(x - 1.3, ya + 0.3, zt - 1.8, x - 0.2, yb - 0.3, zt + 0.3, hi, top=LEAF_SAGE if not dark else LEAF_MID, order=2, shadow=False)
 
 
-def green_roof(m, x0, y0, x1, y1, z, keep=None, salt=5, path=True):
+def green_roof(m, x0, y0, x1, y1, z, keep=None, salt=5, path=True, step=2.8, lowcap=0.6):
     """Sedum mat on a flat roof, with a gravel service strip on the near edge."""
-    bed(m, x0, y0, x1, y1, z, h=0.5, step=2.8, lowcap=0.6, salt=salt, keep=keep)
+    bed(m, x0, y0, x1, y1, z, h=0.5, step=step, lowcap=lowcap, salt=salt, keep=keep)
     if path:
         m.box(x0, y0, z + 0.5, x1, y0 + 1.6, z + 0.6, PAD_TOP, top=PAD_TOP, order=1, shadow=False)
 
@@ -1387,85 +1460,305 @@ def sgapwr_mesh(damaged=False):
     return m
 
 
+# --- Cryptominer (issue #153): stacked container rigs ------------------------
+_CRY_RUST = lit(mix(RUST, LEGACY_GRAY, 0.2), 0.12)
+_CRY_TEAL = lit(mix((0x3A, 0x6A, 0x6E), LEGACY_GRAY, 0.2), 0.12)
+_CRY_GREY = lit(LEGACY_GRAY, 0.22)
+# Containers: (x0, y0, x1, y1, z0, z1, colour). Long axis along y, so the lit
+# -x long side and the -y ends (camera right) both show.
+_CRY_BOXES = ((-17, -15, -9, 10, 2.2, 10.2, _CRY_RUST), (-7, -15, 1, 10, 2.2, 10.2, _CRY_TEAL),
+              (-16, -11, -8, 9, 10.2, 18.2, _CRY_GREY))
+# Status pips on each container's lit side, one row high: shared with the strained overlay.
+_CRY_PIPS = tuple((b[0] - 0.5, b[1] + 3.0 + i * 3.4, b[5] - 2.0) for b in _CRY_BOXES[:3] for i in range(3))
+# End-face fans on the -y ends: (cx, cz) per container.
+_CRY_FANS = ((-13, 6.2), (-3, 6.2), (-12, 14.2))
+
+
+def _cry_fan(m, cx, y, cz, r, phase, live=True):
+    """A fan on a -y end face: a dark housing disc and a two-blade bar whose
+    angle steps 45 degrees a frame (so 8 frames are two visual turns)."""
+    tilted_disc(m, cx, y - 0.15, cz, r, (0, -1, 0), dim(LEGACY_GRAY_DARK, 0.1), sides=12, order=2)
+    if not live:
+        return
+    a = math.radians(phase * 45.0)
+    c, s = math.cos(a), math.sin(a)
+    def p(al, ac):
+        return (cx + c * al - s * ac, y - 0.3, cz + s * al + c * ac)
+    m.poly((p(-r * 0.85, -0.6), p(-r * 0.85, 0.6), p(r * 0.85, 0.6), p(r * 0.85, -0.6)), Flat(lit(PALE_STEEL, 0.25)), order=3)
+    m.prism(cx, y - 0.35, cz - 0.4, cz + 0.4, 0.5, PALE_STEEL, sides=6, order=4, shadow=False)
+
+
 def sgcry_mesh(damaged=False, flicker=None):
-    """Cryptominer: worn, scavenged server-rack blocks under a lean-to PV
-    canopy -- the untidy legacy-tech foil to the Datacenter. `flicker` (0-7)
-    picks which amber status pips are lit that frame (issue #109)."""
+    """Cryptominer (redesign, issue #154): rigs in salvaged shipping
+    containers, two on the ground and one stacked across them, big fans in
+    the end doors, a cable tray to a dry cooler, a mossy top. `flicker`
+    (0-7) turns the fans and picks which amber pips are lit (issue #109's
+    frame count, so the sequence is unchanged)."""
     m = Mesh()
     plinth(m, 20, live=not damaged)
-    racks = [((-17, -12, -5, 1), 12, LEGACY_GRAY), ((-3, -15, 10, -3), 9, mix(LEGACY_GRAY, RUST, 0.35)),
-             ((-14, 4, -1, 17), 15, dim(LEGACY_GRAY, 0.12)), ((3, 1, 16, 15), 11, mix(LEGACY_GRAY, RUST, 0.2))]
-    for k, ((x0, y0, x1, y1), hgt, col) in enumerate(racks):
-        if damaged and k == 1:
-            # Toppled rack: lying on its side, scorched.
-            m.box(x0 - 2, y0 - 3, 2.2, x0 + hgt - 2, y0 + 4, 2.2 + (x1 - x0), mix(col, DAMAGE_SCORCH, 0.5), top=dim(col, 0.3))
+    ph = flicker or 0
+    for k, (x0, y0, x1, y1, z0, z1, col) in enumerate(_CRY_BOXES):
+        if damaged and k == 2:
+            # The stacked container slid off and lies tilted against the others.
+            m.box(x0 - 3, y0 + 2, 2.2, x1 - 3, y1 - 2, 9.0, mix(col, DAMAGE_SCORCH, 0.5), top=dim(col, 0.3))
             continue
-        m.box(x0, y0, 2.2, x1, y1, 2.2 + hgt, col, top=lit(col, 0.1))
-        # Vent slots down the lit face, amber status pips near the top.
-        for zz in range(4, hgt - 1, 3):
-            m.box(x0 - 0.4, y0 + 1.5, 2.2 + zz, x0 + 0.1, y1 - 1.5, 2.2 + zz + 1.0, dim(col, 0.45), top=dim(col, 0.45), order=1, shadow=False)
-        pip = AMBER if not damaged else dim(AMBER, 0.6)
-        if flicker is not None and not damaged and _scatter(k, flicker, 21) < 0.3:
-            pip = dim(AMBER, 0.55)
-        m.box(x0 - 0.5, y0 + 1.5, 2.2 + hgt - 2.2, x0 + 0.1, y0 + 3.5, 2.2 + hgt - 1.2, pip, top=pip, order=2, shadow=False)
-    # Lean-to canopy of salvaged panels over the front racks, on two poles.
-    m.strut((-19, -19, 2.2), (-19, -19, 15), 0.7, POLE_DARK)
-    m.strut((12, -19, 2.2), (12, -19, 13), 0.7, POLE_DARK)
-    m.quad((-20, -20, 15), (13, -20, 13), (13, -8, 16.5), (-20, -8, 18.5), lit(PANEL_BLUEBLACK, 0.12), order=4)
-    m.quad((-20, -14, 16.7), (13, -14, 14.7), (13, -13.6, 14.85), (-20, -13.6, 16.85), dim(PANEL_BLUEBLACK, 0.5), order=5)
-    # Cable tray slung between the racks.
-    m.strut((-8, -5, 12), (6, -1, 13), 0.6, POLE_DARK)
-    # Overgrowth (issue #108): moss on the tallest rack, ivy up its lit face,
-    # weeds in the front strip and a tree at the near-right corner.
-    bed(m, -13.5, 4.5, -1.5, 16.5, 17.2, h=0.4, step=2.8, lowcap=0.5, salt=4)
-    vines(m, -14, 5, 16, 2.2, 7.5, salt=4, dark=True)
-    shrub(m, -12, -15, 2.2, r=2.2)
-    tuft(m, -7, -14.6, 2.2)
-    tuft(m, 17, -9, 2.2)
-    tree(m, 16.5, -16.5, 2.2, h=7.5, r=4.5)
+        m.box(x0, y0, z0, x1, y1, z1, col, top=lit(col, 0.08))
+        wall_ribs(m, "x", y0 + 0.6, y1 - 0.4, z0 + 0.4, z1 - 0.4, x0, dim(col, 0.28), pitch=1.6, width=0.5)
+        # End frame and door seam on the -y end.
+        m.box(x0 + 0.4, y0 - 0.35, z0 + 0.3, x1 - 0.4, y0 + 0.1, z0 + 0.8, dim(col, 0.35), order=1, shadow=False, top_face=False)
+        m.box((x0 + x1) / 2 - 0.2, y0 - 0.4, z0 + 0.3, (x0 + x1) / 2 + 0.2, y0 + 0.1, z1 - 0.3, dim(col, 0.4), order=1, shadow=False, top_face=False)
+        fx, fz = _CRY_FANS[k]
+        _cry_fan(m, fx, y0, fz, 3.0, ph + k * 3, live=not damaged)
+        # Corner castings, the tell that these are containers.
+        for cx in (x0, x1 - 0.8):
+            for cz in (z0, z1 - 0.8):
+                m.box(cx, y0 - 0.2, cz, cx + 0.8, y0 + 0.6, cz + 0.8, dim(col, 0.45), order=2, shadow=False, top_face=False)
+    for i, (px, py, pz) in enumerate(_CRY_PIPS):
+        if damaged and i >= 6:
+            continue
+        on = not damaged and (flicker is None or _scatter(i, ph, 21) > 0.3)
+        pip = AMBER if on else dim(AMBER, 0.55) if not damaged else LAMP_OFF
+        m.box(px, py, pz, px + 0.6, py + 1.4, pz + 0.9, pip, top=pip, order=3, shadow=False)
+    # Dry cooler at the back right, fans up, and the cable tray to it.
+    m.box(5, 0, 2.2, 17, 14, 7.5, STEEL, top=lit(STEEL, 0.15))
+    for cy in (3.5, 10.5):
+        m.prism(11, cy, 7.5, 7.9, 2.6, LEGACY_GRAY_DARK, sides=10, top=dim(LEGACY_GRAY, 0.3), shadow=False, order=1)
+    m.box(1, -2, 9.4, 5, -0.8, 10.0, POLE_DARK, top=dim(LEGACY_GRAY, 0.25), order=1, shadow=False)
+    m.strut((3, -1.4, 2.2), (3, -1.4, 9.4), 0.4, POLE_DARK, shadow=False)
+    # Overgrowth: moss on the stacked container, ivy up the rust one, a tree at the near-right corner.
+    if not damaged:
+        bed(m, -15.6, -10.6, -8.4, 8.6, 18.2, h=0.4, step=2.4, lowcap=0.6, salt=4)
+    vines(m, -17, -4, 9, 2.2, 7.0, salt=4, dark=True)
+    shrub(m, -18, -17.5, 2.2, r=1.8)
+    tuft(m, 3, -17.5, 2.2)
+    tuft(m, 18, -6, 2.2)
+    tree(m, 16, -15, 2.2, h=9.5, r=4.6)
     return m
 
 
+def sgcry_strained_mesh(phase=0, damaged=False):
+    """grid-strained overlay for the Cryptominer: every status pip dark, with
+    a red fault blink on the first one, over the body's amber flicker."""
+    m = Mesh()
+    for i, (px, py, pz) in enumerate(_CRY_PIPS):
+        if damaged and i >= 6:
+            continue
+        pip = FAULT_RED if (i == 0 and phase in (0, 1)) else LAMP_OFF
+        m.box(px - 0.05, py, pz, px + 0.6, py + 1.4, pz + 0.9, pip, top=pip, order=4, shadow=False)
+    return m
+
+
+# --- Datacenter for AI (issue #153): glass campus -----------------------------
+_DAI_GLASS = Flat((0x8C, 0xA8, 0xB8))       # pale sky glass, vertical only: a glass roof would read as panels
+_DAI_GLASS_DARK = (0x3C, 0x4C, 0x58)
+_DAI_LINE = (-16, -15.5, 3.2, 8, -14.9, 4.0)  # green data line on the front plinth edge
+_DAI_BEACON = (-1.5, 1.5, 21.0)               # mast top
+
+
 def sgdai_mesh(damaged=False, beacon=True):
-    """Datacenter for AI: a sealed machine hall with a rooftop chiller bank --
-    tidy, capital-intensive, the foil to the Cryptominer. `beacon=False` is
-    the mast light's off frame (issue #109)."""
+    """Datacenter for AI (redesign, issue #154): a glass-fronted compute hall
+    with a planted roof, two cooling towers at the back right venting vapour,
+    an entrance canopy and an antenna mast. `beacon` False is the mast
+    light's off frame; the same flag drives the vapour puff's size."""
     m = Mesh()
     plinth(m, 20, live=not damaged)
-    hall = mix(PANEL_BLUEBLACK, LEGACY_GRAY, 0.35)
-    m.box(-18, -15, 2.2, 18, 16, 15, hall, top=lit(hall, 0.12))
-    # Window band on the lit face, green data line along the front.
-    m.box(-18.5, -12, 7, -17.9, 13, 9.5, lit(PANEL_BLUEBLACK, 0.55), top=lit(PANEL_BLUEBLACK, 0.55), order=1, shadow=False)
-    m.box(-16, -15.5, 3.2, 16, -14.9, 4.0, GREEN_ACCENT if not damaged else dim(GREEN_ACCENT, 0.5), top=GREEN_ACCENT, order=1, shadow=False)
-    # Sedum roof around the chiller bank (2 x 3 units with dark fan tops),
-    # ivy on the lit face below the window band, grasses and two shrubs on
-    # the front strip clear of the data line, a tree at the near-right corner
-    # (issue #108).
-    green_roof(m, -17.5, -14.5, 17.5, 15.5, 15, salt=5,
-               keep=lambda x, y: not any(x0 - 0.8 < x < x0 + 7.8 and y0 - 0.8 < y < y0 + 8.8
-                                         for x0 in (-13, -3, 7) for y0 in (-8, 4)))
-    for i in range(3):
-        for j in range(2):
-            if damaged and (i, j) == (2, 0):
-                continue
-            x, y = -13 + i * 10, -8 + j * 12
-            m.box(x, y, 15, x + 7, y + 8, 19, PALE_STEEL, top=lit(PALE_STEEL, 0.1), shadow=False, order=1)
-            m.prism(x + 3.5, y + 4, 19, 19.6, 2.6, LEGACY_GRAY_DARK, sides=8, top=dim(LEGACY_GRAY, 0.3), shadow=False, order=1)
-    vines(m, -18.0, -14, -1, 2.2, 6.6, salt=1)
-    vines(m, -18.0, 3, 15, 2.2, 6.6, salt=2)
-    shrub(m, -13, -17.4, 2.2, r=2.0)
-    shrub(m, 9, -17.4, 2.2, r=2.0)
-    for x in (-7, -1.5, 4):
-        tuft(m, x, -17.4, 2.2)
-    tree(m, 15.5, -17.3, 2.2, h=8.5, r=5.0)
-    # Beacon mast on the near corner of the roof.
-    m.strut((15, -12, 15), (15, -12, 22 if not damaged else 17), 0.6, STEEL, cap=RUST if damaged else None)
-    if not damaged and beacon:
-        m.box(14.3, -12.7, 22, 15.7, -11.3, 23.2, SUN_GOLD, top=lit(SUN_GOLD, 0.3), order=4, shadow=False, accent=True)
-    elif not damaged:
-        m.box(14.3, -12.7, 22, 15.7, -11.3, 23.2, dim(PALE_STEEL, 0.45), top=dim(PALE_STEEL, 0.3), order=4, shadow=False)
+    hall = lit(LEGACY_GRAY, 0.18)
+    x0, y0, x1, y1, z0, z1 = -17, -14, 8, 15, 2.2, 14.0
+    m.box(x0, y0, z0, x1, y1, z1, hall, top=lit(hall, 0.1))
+    # Curtain wall on the lit -x face and on the -y front: glass bays between
+    # slab bands and mullions.
+    for (face, lo, hi, at) in (("x", y0 + 1, y1 - 1, x0), ("y", x0 + 1, x1 - 1, y0)):
+        if face == "x":
+            m.box(at - 0.35, lo, z0 + 1.0, at + 0.05, hi, z1 - 1.0, _DAI_GLASS, order=1, shadow=False, top_face=False)
+        else:
+            m.box(lo, at - 0.35, z0 + 1.0, hi, at + 0.05, z1 - 1.0, _DAI_GLASS, order=1, shadow=False, top_face=False)
+        for zb in (z0 + 4.6, z0 + 8.2):
+            if face == "x":
+                m.box(at - 0.5, lo, zb, at + 0.05, hi, zb + 0.6, hall, order=2, shadow=False, top_face=False)
+            else:
+                m.box(lo, at - 0.5, zb, hi, at + 0.05, zb + 0.6, hall, order=2, shadow=False, top_face=False)
+        u = lo + 3.2
+        while u < hi - 1:
+            if face == "x":
+                m.box(at - 0.5, u, z0 + 1.0, at + 0.05, u + 0.5, z1 - 1.0, _DAI_GLASS_DARK, order=2, shadow=False, top_face=False)
+            else:
+                m.box(u, at - 0.5, z0 + 1.0, u + 0.5, at + 0.05, z1 - 1.0, _DAI_GLASS_DARK, order=2, shadow=False, top_face=False)
+            u += 3.2
     if damaged:
-        m.box(4, -16, 8, 12, -14.5, 15, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=2, shadow=False)
+        m.box(x0 - 0.6, -2, 4, x0 + 0.1, 7, 12, DAMAGE_SCORCH, order=3, shadow=False, top_face=False)
+        m.box(-6, y0 - 0.6, 5, 2, y0 + 0.1, 12, DAMAGE_SCORCH, order=3, shadow=False, top_face=False)
+    # Entrance canopy on the front, team-coloured fascia.
+    gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
+    m.box(-12, -18, 6.8, -3, y0, 7.6, PALE_STEEL, top=lit(PALE_STEEL, 0.1), shadow=False, order=2)
+    m.box(-12, -18.3, 6.8, -3, -17.9, 7.6, gold, top=gold, order=3, shadow=False, top_face=False, accent=True)
+    for px in (-11.5, -3.5):
+        m.strut((px, -17.6, 2.2), (px, -17.6, 6.8), 0.35, STEEL, shadow=False)
+    # Planted roof with a plant room.
+    green_roof(m, x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5, z1, salt=5, step=2.2, lowcap=0.9,
+               keep=lambda x, y: not (-6 < x < 2 and -2 < y < 6))
+    m.box(-6, -2, z1, 2, 6, z1 + 3.0, PALE_STEEL, top=lit(PALE_STEEL, 0.1), shadow=False, order=1)
+    ac_unit(m, -2, 2, z1 + 3.0, STEEL)
+    # Antenna mast on the plant room, team beacon on top.
+    bx, by, bz = _DAI_BEACON
+    m.strut((bx, by, z1 + 3.0), (bx, by, bz if not damaged else z1 + 5.0), 0.4, STEEL, cap=RUST if damaged else None)
+    if not damaged:
+        m.strut((bx, by, bz - 3), (bx + 2.2, by, bz - 3), 0.25, STEEL, shadow=False)
+        wall_lamp(m, bx, by, bz, beacon)
+    # Two cooling towers at the back right: tapered drums with a lip, vapour above.
+    for k, (tx, ty) in enumerate(((14, 9), (14, -3))):
+        if damaged and k == 1:
+            m.prism(tx, ty, 2.2, 7.0, 4.4, mix(PALE_STEEL, DAMAGE_SCORCH, 0.5), sides=12, top=DAMAGE_SCORCH)
+            continue
+        for j, (za, zb, r) in enumerate(((2.2, 7.0, 4.6), (7.0, 11.0, 3.9), (11.0, 14.5, 3.6), (14.5, 16.0, 3.9))):
+            m.prism(tx, ty, za, zb, r, lit(PALE_STEEL, 0.02 * j), sides=12, top=dim(LEGACY_GRAY_DARK, 0.1) if j == 3 else None,
+                    shadow=(j == 0))
+        if not damaged:
+            puff = 2.2 if beacon else 1.6
+            m.prism(tx + 0.3, ty, 16.4, 16.4 + puff, 2.8 + puff * 0.4, Flat((0xD8, 0xDC, 0xDC)), sides=9,
+                    top=Flat((0xEC, 0xEE, 0xEE)), order=5, shadow=False)
+    # Green data line on the plinth edge (the strained overlay turns it amber).
+    lx0, ly0, lz0, lx1, ly1, lz1 = _DAI_LINE
+    m.box(lx0, ly0, lz0, lx1, ly1, lz1, GREEN_ACCENT if not damaged else dim(GREEN_ACCENT, 0.5), top=GREEN_ACCENT, order=1, shadow=False)
+    # Planting: a tree on the left corner, shrubs by the entrance, grasses.
+    tree(m, -18, 17.5, 2.2, h=10.5, r=4.6)
+    shrub(m, -15.5, -17.6, 2.2, r=1.8)
+    shrub(m, 1.5, -17.6, 2.2, r=1.8)
+    for x in (4.5, 7):
+        tuft(m, x, -17.6, 2.2)
+    return m
+
+
+def sgdai_strained_mesh(phase=0, damaged=False):
+    """grid-strained overlay for the Datacenter: the green data line goes
+    amber and the mast beacon blinks amber (the damaged body has no mast, so
+    its variant is the line alone). Fixed tones only: an overlay sheet must
+    carry zero remap-ramp pixels."""
+    m = Mesh()
+    lx0, ly0, lz0, lx1, ly1, lz1 = _DAI_LINE
+    m.box(lx0, ly0, lz0, lx1, ly1, lz1, STRAIN_ORANGE, top=STRAIN_ORANGE, order=2, shadow=False)
+    if not damaged:
+        on = phase != 3
+        bx, by, bz = _DAI_BEACON
+        m.box(bx - 0.65, by - 0.65, bz, bx + 0.65, by + 0.65, bz + 1.05, STRAIN_ORANGE if on else LAMP_OFF,
+              top=AMBER if on else LAMP_OFF, order=5, shadow=False)
+    return m
+
+
+# --- Resilience Shelter (issue #153): earth-bermed bunker ---------------------
+SHIELD_CYAN = (0x5C, 0xC4, 0xDC)
+SHIELD_PALE = (0xB4, 0xE4, 0xF0)
+
+
+def sgshl_mesh(damaged=False, pulse=0):
+    """Resilience Shelter (redesign, issue #154): a concrete bunker half
+    buried under a grassy mound, its blast-door front cut into the berm
+    between two wing walls, vent pipes through the turf and a shield-emitter
+    mast whose ring pulses (`pulse` 0-7; the ring is the cue that nearby
+    buildings are protected while it has power)."""
+    m = Mesh()
+    plinth(m, 18, live=not damaged)
+    # The mound: a low berm and a turf dome, textured with clumps.
+    m.prism(0, 2, 2.2, 5.0, 16.0, DIRT, sides=14, top=LEAF_MID)
+    dome(m, 0, 2, 5.0, 14.0, LEAF_DARK, steps=5, height=8.5)
+    for i in range(30):
+        a = i * 2 * math.pi / 30 + 0.2
+        rr = 3 + 10.5 * _scatter(i, 9, 1)
+        px, py = rr * math.cos(a), 2 + rr * math.sin(a)
+        if -8 < px < 8 and py < -4:
+            continue
+        zc = 5.0 + 8.5 * max(0.0, 1 - (rr / 14.0) ** 2) ** 0.5 - 0.6
+        c = _scatter(i, 9, 2)
+        col, top = ((LEAF_DEEP, LEAF_DARK) if c < 0.4 else (LEAF_DARK, LEAF_SAGE) if c < 0.8 else (LEAF_MID, LEAF_PALE))
+        _clump(m, px, py, zc, 1.3 + c * 1.0, col, top, 0.7)
+    if damaged:
+        m.box(-4, 0, 11.5, 5, 7, 13.6, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=3, shadow=False)
+    # Bunker front: a concrete portal cut into the berm, wing walls either side.
+    conc = lit(CONCRETE, 0.45)
+    m.box(-8.5, -17, 2.2, 8.5, -5, 12.0, conc, top=lit(conc, 0.15))
+    m.box(-8.0, -17.3, 10.4, 8.0, -16.9, 11.4, dim(conc, 0.3), order=1, shadow=False, top_face=False)
+    green_roof(m, -8.0, -16.5, 8.0, -5.5, 12.0, salt=19, path=False, step=2.2, lowcap=0.8)
+    for wx in (-10.5, 8.5):
+        m.box(wx, -18.5, 2.2, wx + 2.0, -9, 8.0, dim(conc, 0.1), top=lit(conc, 0.1))
+    door = PALE_STEEL if not damaged else DAMAGE_SCORCH
+    m.box(-5.0, -17.4, 2.4, 5.0, -17.0, 8.6, dim(LEGACY_GRAY_DARK, 0.1), order=1, shadow=False, top_face=False)
+    if not damaged:
+        for dx0 in (-4.6, 0.2):
+            m.box(dx0, -17.6, 2.6, dx0 + 4.4, -17.2, 8.2, door, order=2, shadow=False, top_face=False)
+            m.box(dx0 + 1.0, -17.8, 4.6, dx0 + 3.4, -17.5, 5.4, dim(PALE_STEEL, 0.45), order=3, shadow=False, top_face=False)
+    else:
+        m.box(-4.6, -17.6, 2.6, -0.2, -17.2, 7.8, door, order=2, shadow=False, top_face=False)
+    gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
+    m.box(-5.4, -17.5, 8.8, 5.4, -17.1, 9.4, gold, order=3, shadow=False, top_face=False, accent=True)
+    # Vent pipes through the turf.
+    for vx, vy in ((-8, 8), (7, 9)):
+        m.strut((vx, vy, 8.0), (vx, vy, 12.0), 0.7, STEEL, cap=lit(STEEL, 0.3))
+    # Shield emitter: a mast on the crown with a ring that pulses.
+    mz = 13.0
+    top = 21.0 if not damaged else 15.0
+    m.strut((0, 4, mz), (0, 4, top), 0.55, STEEL, cap=RUST if damaged else None)
+    if not damaged:
+        glow = (0, 1, 2, 3, 3, 2, 1, 0)[pulse % 8]
+        ring = Flat(mix(dim(SHIELD_CYAN, 0.35), SHIELD_PALE, glow / 3))
+        m.prism(0, 4, top - 1.6, top - 1.0, 2.6, ring, sides=12, top=ring, order=4, shadow=False)
+        m.prism(0, 4, top, top + 1.0, 0.9, ring, sides=8, top=ring, order=5, shadow=False)
+    # Planting around the berm foot.
+    tree(m, 14.5, -13, 2.2, h=9.0, r=4.4)
+    shrub(m, -14, -13.5, 2.2, r=2.2)
+    tuft(m, -12, -16.5, 2.2)
+    return m
+
+
+# --- Sensor Array (issue #153): phased-array mast -----------------------------
+def sgsns_mesh(damaged=False, sweep=0.0):
+    """Sensor Array (redesign, issue #154): a tapered lattice mast carrying a
+    flat phased-array panel that turns (`sweep` degrees, 16 frames), beside
+    its equipment cabinet. The panel face is ribbed, never celled: a grid
+    would read as a solar panel. Damaged: the panel lies on the plinth."""
+    m = Mesh()
+    plinth(m, 13, live=not damaged)
+    m.box(-11, 2, 2.2, -4, 10, 7.5, STEEL, top=lit(STEEL, 0.2))
+    m.box(-11.5, 3, 4, -10.9, 9, 5, GREEN_ACCENT if not damaged else dim(GREEN_ACCENT, 0.5), top=GREEN_ACCENT, order=1, shadow=False)
+    green_roof(m, -10.5, 2.5, -4.5, 9.5, 7.5, salt=8, path=False, step=2.2, lowcap=0.8)
+    m.strut((-4, 6, 6.5), (2.5, 0, 4.0), 0.35, POLE_DARK, shadow=False)
+    # Lattice mast: four legs tapering to the head, cross braces between.
+    cx, cy, zt = 4.0, -2.5, 17.0
+    base, head = 3.0, 1.0
+    legs = [(sx, sy) for sx in (-1, 1) for sy in (-1, 1)]
+    for sx, sy in legs:
+        m.strut((cx + sx * base, cy + sy * base, 2.2), (cx + sx * head, cy + sy * head, zt), 0.3, STEEL, shadow=True)
+    for z in (6.0, 10.0, 14.0):
+        t = (z - 2.2) / (zt - 2.2)
+        w = base + (head - base) * t
+        for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((-1, -1), (-1, 1)), ((1, -1), (1, 1)), ((-1, 1), (1, 1))):
+            m.strut((cx + ax * w, cy + ay * w, z), (cx + bx * w, cy + by * w, z), 0.2, dim(STEEL, 0.2), shadow=False)
+    m.prism(cx, cy, zt, zt + 1.0, 1.4, STEEL, sides=8, top=lit(STEEL, 0.2), shadow=False)
+    face, rim, back = lit(PALE_STEEL, 0.15), dim(PALE_STEEL, 0.35), dim(PALE_STEEL, 0.3)
+    if not damaged:
+        a = math.radians(sweep)
+        ux, uy = math.cos(a), math.sin(a)            # along the panel's width
+        nx, ny = -uy, ux                              # the way it faces, in plan
+        tilt = math.radians(20)
+        vx, vy, vz = -nx * math.sin(tilt), -ny * math.sin(tilt), math.cos(tilt)
+        pc = (cx, cy, zt + 4.0)
+        W, H = 6.8, 4.2
+        def P(su, sv, off=0.0):
+            return (pc[0] + ux * su + vx * sv + nx * off, pc[1] + uy * su + vy * sv + ny * off, pc[2] + vz * sv)
+        corners = (P(-W, -H), P(W, -H), P(W, H), P(-W, H))
+        m.quad(*corners, face, order=3)
+        m.quad(corners[3], corners[2], corners[1], corners[0], back, order=3)
+        for sv in (-H * 0.35, H * 0.35):
+            q = (P(-W * 0.92, sv - 0.25, 0.15), P(W * 0.92, sv - 0.25, 0.15), P(W * 0.92, sv + 0.25, 0.15), P(-W * 0.92, sv + 0.25, 0.15))
+            m.quad(*q, rim, order=4)
+        m.strut((cx, cy, zt + 1.0), P(0, -H * 0.2), 0.45, STEEL, shadow=False)
+        bxp, byp, bzp = P(W * 0.85, H, 0.1)
+        m.box(bxp - 0.55, byp - 0.55, bzp, bxp + 0.55, byp + 0.55, bzp + 0.9, SUN_GOLD, top=lit(SUN_GOLD, 0.3), order=5,
+              shadow=False, accent=True)
+    else:
+        m.quad((-2, -10, 2.6), (8, -10, 2.6), (9, -4, 3.4), (-1, -4, 3.4), dim(face, 0.3), order=2)
+    shrub(m, -9, -8.5, 2.2, r=2.0)
+    tuft(m, -4, -10, 2.2)
+    tuft(m, 10.5, 6, 2.2)
+    tree(m, -11, 11.5, 2.2, h=8.0, r=3.2)
     return m
 
 
@@ -1552,82 +1845,6 @@ def sgdra_mesh(damaged=False):
     shrub(m, 15.2, -15.4, 2.2, r=2.0)
     tuft(m, 0, -17.2, 2.2)
     tuft(m, -16, 15.5, 2.2)
-    return m
-
-
-def sgshl_mesh(damaged=False, beacon=True):
-    """Resilience Shelter: a hardened dome banked into an earth berm, with a
-    sandbagged entry throat facing the front. `beacon=False` is the crown
-    light's off frame (issue #109)."""
-    m = Mesh()
-    plinth(m, 18, live=not damaged)
-    m.prism(0, 1, 2.2, 5.5, 16.5, DIRT, sides=12, top=LEAF_MID)
-    # Planted berm ring between the shell and the berm edge, clear of the
-    # entry throat and its sandbags (issue #108).
-    for i in range(28):
-        a = i * 2 * math.pi / 28 + 0.1
-        rr = 13.6 + 2.0 * _scatter(i, 7, 1)
-        px, py = rr * math.cos(a), 1 + rr * math.sin(a)
-        if -9 < px < 9 and py < -7:
-            continue
-        c = _scatter(i, 7, 2)
-        if c < 0.45:
-            _clump(m, px, py, 5.5, 1.5 + c, LEAF_DEEP, LEAF_DARK, 0.8)
-        elif c < 0.8:
-            _clump(m, px, py, 5.5, 1.4 + c * 0.6, LEAF_DARK, LEAF_SAGE, 0.9)
-        else:
-            tuft(m, px, py, 5.5, cap=2.2)
-    shell = mix(PALE_STEEL, GREEN_PRIMARY, 0.25)
-    m.prism(0, 1, 5.5, 8.0, 12.5, shell, sides=12, top=shell)
-    dome(m, 0, 1, 8.0, 12.5, shell, steps=6, height=9.5)
-    if damaged:
-        m.box(-3, -6, 14, 5, 2, 16.5, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=3, shadow=False)
-    # Entry throat, cut through the berm to the front edge.
-    m.box(-4, -17, 2.2, 4, -6, 7.5, dim(shell, 0.1), top=lit(shell, 0.05))
-    m.box(-2.5, -17.4, 2.2, 2.5, -16.9, 6.5, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=1, shadow=False)
-    for x in (-6.5, 6.5):
-        for i in range(3):
-            m.box(x - 1.5, -17 + i * 3, 2.2, x + 1.5, -14.5 + i * 3, 4.0, lit(DIRT, 0.25), top=lit(DIRT, 0.4), shadow=False)
-    # Vent stack and the live beacon on the crown.
-    m.strut((-8, 6, 12), (-8, 6, 17), 0.9, STEEL, cap=lit(STEEL, 0.3))
-    if damaged:
-        m.box(-1, 0, 17.5, 1, 2, 19, RUST, top=SUN_GOLD, order=4, shadow=False)
-    elif beacon:
-        m.box(-1, 0, 17.5, 1, 2, 19, SUN_GOLD, top=SUN_GOLD, order=4, shadow=False, accent=True)
-    else:
-        m.box(-1, 0, 17.5, 1, 2, 19, dim(PALE_STEEL, 0.45), top=dim(PALE_STEEL, 0.3), order=4, shadow=False)
-    tree(m, 14, -14, 2.2, h=7.5, r=4.5)
-    shrub(m, -14, -13.5, 2.2, r=2.2)
-    return m
-
-
-def sgsns_mesh(damaged=False, sweep=0.0):
-    """Sensor Array: a parabolic dish on a mast over its equipment cabinet.
-    `sweep` turns the dish assembly about the mast (degrees) for the idle
-    animation (issue #109); the fallen damaged dish does not turn."""
-    m = Mesh()
-    plinth(m, 13, live=not damaged)
-    m.box(-11, 1, 2.2, -2, 10, 8, STEEL, top=lit(STEEL, 0.2))
-    m.box(-11.5, 2, 4, -10.9, 9, 5, GREEN_ACCENT if not damaged else dim(GREEN_ACCENT, 0.5), top=GREEN_ACCENT, order=1, shadow=False)
-    # Sedum on the cabinet roof, a shrub and grasses on the front strip (issue #108).
-    green_roof(m, -10.5, 1.5, -2.5, 9.5, 8, salt=8, path=False)
-    shrub(m, 8, -8.5, 2.2, r=2.0)
-    tuft(m, -6, -8.2, 2.2)
-    tuft(m, 10, -3, 2.2)
-    m.prism(4, -3, 2.2, 4.0, 3.5, dim(CONCRETE, 0.1), sides=8, top=lit(CONCRETE, 0.1))
-    m.prism(4, -3, 4.0, 15.0, 1.4, STEEL, sides=8, top=lit(STEEL, 0.2))
-    if not damaged:
-        R = lambda x, y: _rot_about(4, -3, x, y, sweep)
-        nx, ny = _rot_about(0, 0, -0.45, -0.5, sweep)
-        m.strut((4, -3, 15), R(3, -4) + (17,), 0.8, STEEL)
-        dx, dy = R(2.5, -4.5)
-        tilted_disc(m, dx, dy, 19, 7.5, (nx, ny, 0.74), lit(PALE_STEEL, 0.2), inner=lit(PANEL_BLUEBLACK, 0.3), sides=10,
-                    back=dim(PALE_STEEL, 0.3))
-        fx, fy = R(0.5, -6.8)
-        m.strut((dx, dy, 19), (fx, fy, 22.5), 0.4, STEEL)
-        m.box(fx - 0.6, fy - 0.6, 22.3, fx + 0.6, fy + 0.6, 23.4, SUN_GOLD, top=lit(SUN_GOLD, 0.3), order=4, shadow=False, accent=True)
-    else:
-        tilted_disc(m, 6.5, -1.0, 6.5, 7.5, (0.3, 0.1, 0.95), dim(PALE_STEEL, 0.35), inner=dim(PANEL_BLUEBLACK, 0.3), sides=10)
     return m
 
 
@@ -1913,9 +2130,9 @@ def rcyd_mesh(damaged=False, charge=RCYD_STAGES - 1):
     m.box(-11, -11, 2.2, 11, 11, 2.5, LEGACY_GRAY_DARK, top=dim(CONCRETE, 0.25), shadow=False)
     m.box(-11, 9.3, 2.2, 11, 11, 7.0, wall, top=lit(wall, 0.15))
     m.box(9.3, -11, 2.2, 11, 9.3, 7.0, wall, top=lit(wall, 0.15))
-    # Control cabin with a solar lid in the back corner.
+    # Control cabin with a planted lid in the back corner.
     m.box(3.5, 3.5, 2.5, 9.3, 9.3, 10.0, LEGACY_GRAY, top=dim(LEGACY_GRAY, 0.2))
-    pv_field(m, (3.1, 3.1, 10.3), (9.7, 3.1, 10.3), (9.7, 9.7, 11.6), (3.1, 9.7, 11.6), cols=2, rows=2, order=1, burnt=damaged)
+    planted_roof(m, (3.1, 3.1, 10.3), (9.7, 3.1, 10.3), (9.7, 9.7, 11.6), (3.1, 9.7, 11.6), cols=2, rows=2, order=1, burnt=damaged)
     m.box(4.6, 3.1, 6.2, 8.2, 3.6, 8.6, PV_CELL_DARK, order=1, shadow=False, top_face=False)
     # The heap: stacked scrap plates, footprint and height following the fill level.
     hx, hy = _RCY_HEAP
@@ -1980,12 +2197,12 @@ def sgproc_mesh(damaged=False, belt=0):
     hall = LEGACY_GRAY if not damaged else mix(LEGACY_GRAY, DAMAGE_SCORCH, 0.2)
     frame_ = STEEL if not damaged else mix(STEEL, DAMAGE_SCORCH, 0.3)
     gold = SUN_GOLD if not damaged else RUST
-    # Processing hall along the left flank, three PV teeth on its roof.
+    # Processing hall along the left flank, three planted sawteeth on its roof.
     m.box(-25, -2, 2.2, -5, 25, 15, hall, top=lit(hall, 0.1))
     for i in range(3):
         y0 = -1 + i * 8.6
         y1 = y0 + 8.6
-        pv_field(m, (-24.5, y0, 15), (-5.5, y0, 15), (-5.5, y1 - 0.6, 19.5), (-24.5, y1 - 0.6, 19.5),
+        planted_roof(m, (-24.5, y0, 15), (-5.5, y0, 15), (-5.5, y1 - 0.6, 19.5), (-24.5, y1 - 0.6, 19.5),
                  cols=3, rows=1, order=1, burnt=damaged and i == 1)
         m.box(-24.5, y1 - 0.6, 15, -5.5, y1, 19.5, dim(hall, 0.2), top=lit(hall, 0.15), shadow=False)
     # Surface detail (issue #128): a ribbon window along the hall's left
@@ -1999,13 +2216,13 @@ def sgproc_mesh(damaged=False, belt=0):
     m.box(-17, -2.5, 2.2, -9, -1.9, 8.5, dim(frame_, 0.4), top_face=False, shadow=False, order=1)
     for x0 in (-17.8, -9):
         m.box(x0, -2.6, 2.2, x0 + 0.8, -1.9, 9.0, gold, top=lit(gold, 0.2), order=2, shadow=False, accent=not damaged)
-    # Sorting tower on the top cell, a PV cap, a team band at mid height, the stack.
+    # Sorting tower on the top cell, a planted cap, a team band at mid height, the stack.
     m.box(8, 8, 2.2, 24, 24, 26, frame_, top=lit(frame_, 0.2))
     # A box band with no top face can take an order override safely (rule 15's
     # disc problem is a prism's cap); at order 0 the tower's walls sorted over it.
     m.box(7.4, 7.4, 13.5, 24.6, 24.6, 15.0, gold, order=1, shadow=False, top_face=False, accent=not damaged)
     m.box(9, 9, 26, 23, 23, 27.2, dim(frame_, 0.2), top=lit(frame_, 0.1), shadow=False)
-    pv_field(m, (9, 9, 27.25), (23, 9, 27.25), (23, 23, 27.25), (9, 23, 27.25), cols=2, rows=2, order=1,
+    planted_roof(m, (9, 9, 27.25), (23, 9, 27.25), (23, 23, 27.25), (9, 23, 27.25), cols=2, rows=2, order=1,
              burnt=damaged)
     # Tower detail (issue #128): a walkway band, a window band under the cap,
     # a ladder up the near face, and the process pipe from the hall.
@@ -2058,6 +2275,7 @@ def sgproc_mesh(damaged=False, belt=0):
     # Planting: a bed and a tree in the near-left quadrant, clear of the PV roof (issue #108).
     bed(m, -24, -24, -10, -6, 2.2, lowcap=1.2, salt=15)
     tree(m, -21, -19, 2.2, h=8.0, r=4.2)
+    tree(m, -24, 24, 2.2, h=12.0, r=5.2)   # issue #152: a tall tree on the left corner
     shrub(m, -12, -22, 2.2, r=2.2)
     tuft(m, -24, -10, 2.2)
     tuft(m, 25, -4, 2.2)
@@ -2083,8 +2301,8 @@ def sgfact_mesh(damaged=False, build=None, beacon=True):
         x0, x1 = -24 * math.cos(a0), -24 * math.cos(a1)
         z0, z1 = 17 + 8 * math.sin(a0), 17 + 8 * math.sin(a1)
         m.quad((x0, 0, z0), (x1, 0, z1), (x1, 24, z1), (x0, 24, z0), lit(hall, 0.05), order=1)
-        if 1 <= i <= 3 and not (damaged and i == 2):
-            pv_field(m, (x0 + 1, 3, z0 + 0.4), (x1 - 1, 3, z1 + 0.4), (x1 - 1, 21, z1 + 0.4), (x0 + 1, 21, z0 + 0.4),
+        if not (damaged and i == 2):
+            planted_roof(m, (x0 + 1, 3, z0 + 0.4), (x1 - 1, 3, z1 + 0.4), (x1 - 1, 21, z1 + 0.4), (x0 + 1, 21, z0 + 0.4),
                      cols=1, rows=4, order=2)
         elif damaged and i == 2:
             m.quad((x0 + 1, 3, z0 + 0.4), (x1 - 1, 3, z1 + 0.4), (x1 - 1, 21, z1 + 0.4), (x0 + 1, 21, z0 + 0.4), DAMAGE_SCORCH, order=2)
@@ -2095,7 +2313,8 @@ def sgfact_mesh(damaged=False, build=None, beacon=True):
     m.box(9, -1.2, 2, 11, 0.4, 18, door, top=lit(door, 0.2), order=2, shadow=False, accent=True)
     m.box(-11, -1.2, 16, 11, 0.4, 18, door, top=lit(door, 0.2), order=2, shadow=False, accent=True)
     m.box(-24.6, 6, 9, -23.8, 20, 12, dim(hall, 0.3), top=dim(hall, 0.3), order=1, shadow=False)
-    pv_field(m, (-24.7, 20, 9), (-24.7, 6, 9), (-24.7, 6, 12), (-24.7, 20, 12), cols=4, rows=1, order=2)
+    for k in range(4):  # louvre bank, not a wall panel (issue #152)
+        m.box(-24.75, 6.4 + k * 3.5, 9.4, -24.2, 9.0 + k * 3.5, 11.6, dim(hall, 0.45), order=2, shadow=False, top_face=False)
     # Surface detail (issue #128): windows left of the door, louvres right of
     # it, a seam at sill height, a vent stack on the vault's right shoulder.
     m.box(-22, -0.7, 9.5, -13, 0.1, 12.0, PANEL_BLUEBLACK, order=1, shadow=False, top_face=False)
@@ -2135,6 +2354,7 @@ def sgfact_mesh(damaged=False, build=None, beacon=True):
     shrub(m, -19, -21.0, 2.6, r=2.6)
     tuft(m, -14.5, -21.5, 2.6)
     tree(m, 22.0, -21.5, 2.0, h=8.5, r=4.8)
+    tree(m, -21.5, -20.5, 2.0, h=11.0, r=4.6)   # issue #152: a tree on the near corner (the vault hides the left one)
     shrub(m, 12, -22.0, 2.0, r=2.4)
     tuft(m, 16.5, -22.5, 2.0)
     m.strut((21, 21, 20), (21, 21, 32 if not damaged else 24), 0.8, STEEL, cap=RUST if damaged else None)
@@ -2186,6 +2406,41 @@ def pv_field(m, a, b, c, d, cols, rows, order=1, burnt=False):
         m.quad(lerp(a, d, t0), lerp(b, c, t0), lerp(b, c, t1), lerp(a, d, t1), PV_CELL_DARK, order=order + 1)
     m.quad(a, b, lerp(b, c, 0.05), lerp(a, d, 0.05), PV_FRAME, order=order + 2)
     m.quad(a, lerp(a, b, 0.04), lerp(d, c, 0.04), d, PV_FRAME, order=order + 2)
+
+
+def planted_roof(m, a, b, c, d, cols, rows=1, order=1, burnt=False, salt=0):
+    """A sedum roof on any quad a-b-c-d (sloped teeth, vault ribs, flat lids),
+    wound and called like pv_field so a panel converts in place (issue #152).
+    Only buildings that make solar power carry panels, the owner's rule, and a
+    regular grid of any colour still read as panels, so the marks here are
+    irregular: a mid-green mat with scattered darker and paler clumps at
+    hashed positions, never in rows. `cols` sets how many clumps."""
+    def at(u, v, lift=0.15):
+        p0 = tuple(a[i] + (b[i] - a[i]) * u for i in range(3))
+        p1 = tuple(d[i] + (c[i] - d[i]) * u for i in range(3))
+        q = tuple(p0[i] + (p1[i] - p0[i]) * v for i in range(3))
+        return (q[0], q[1], q[2] + lift)
+    m.quad(a, b, c, d, Flat(LEAF_MID) if not burnt else DAMAGE_SCORCH, order=order)  # Flat: the key light greys a lit slope
+    if burnt:
+        return
+    # Three layers, coarse to fine: big dark drifts, mid clumps with a pale
+    # crown, then small soil gaps and flower specks - texture without rows.
+    layers = ((max(3, cols * 2), 0.16, 0.24, (LEAF_DEEP, LEAF_DARK), 1),
+              (max(6, cols * 5), 0.08, 0.13, (LEAF_DARK, LEAF_SAGE, LEAF_MID), 2),
+              (max(6, cols * 5), 0.04, 0.07, (LEAF_PALE, SOIL, LEAF_SAGE, FLOWER_GOLD_SAFE), 3))
+    for li, (n, wmin, wmax, cols_, lift) in enumerate(layers):
+        for k in range(n):
+            u0, v0, t = _scatter(k, salt + li * 13, 7), _scatter(salt + li * 13, k, 9), _scatter(k, k + salt + li, 11)
+            w = wmin + (wmax - wmin) * t
+            h = (wmin + (wmax - wmin) * (1 - t)) * 1.4
+            u0, v0 = 0.03 + u0 * (0.94 - w), 0.05 + v0 * (0.9 - h)
+            col = cols_[int(t * len(cols_)) % len(cols_)]
+            m.quad(at(u0, v0, 0.1 * lift), at(u0 + w, v0, 0.1 * lift), at(u0 + w, v0 + h, 0.1 * lift), at(u0, v0 + h, 0.1 * lift),
+                   col, order=order + lift)
+            if li == 1 and t > 0.4:  # a paler crown on the bigger clumps
+                cu, cv = u0 + w * 0.25, v0 + h * 0.2
+                m.quad(at(cu, cv, 0.25), at(cu + w * 0.45, cv, 0.25), at(cu + w * 0.45, cv + h * 0.4, 0.25), at(cu, cv + h * 0.4, 0.25),
+                       LEAF_PALE, order=order + 3)
 
 
 def wall_ribs(m, face, lo, hi, z0, z1, at, col, pitch=3.0, width=0.5, order=1):
@@ -2328,13 +2583,13 @@ def sgweap_mesh(damaged=False, crane=0, lamp=True, flash=False):
     m.strut((-4, -17.2, 3.4), (22, -17.2, 3.4), 0.45, lit(frame_, 0.25), order=1, shadow=False)
     m.box(-22.6, -16.6, 12.2, 22.6, -15.9, 12.8, dim(hall, 0.3), order=1, shadow=False, top_face=False)
     m.box(-4.6, -13, 12.2, -3.9, 22, 12.8, dim(hall, 0.3), order=1, shadow=False, top_face=False)
-    # Roof slab over the whole hall, four PV sawteeth running along x: each
-    # tooth a cell field on its slope and a riser behind it.
+    # Roof slab over the whole hall, four planted sawteeth running along x: each
+    # tooth a sedum slope and a riser behind it.
     m.box(-23, -17, ZW, 23, 23, ZR, hall, top=lit(hall, 0.12), shadow=False)
     for i in range(4):
         y0 = -16 + i * 9.5
         y1 = y0 + 9.5
-        pv_field(m, (-22, y0, ZR), (22, y0, ZR), (22, y1 - 0.7, ZR + 4.2), (-22, y1 - 0.7, ZR + 4.2),
+        planted_roof(m, (-22, y0, ZR), (22, y0, ZR), (22, y1 - 0.7, ZR + 4.2), (-22, y1 - 0.7, ZR + 4.2),
                  cols=6, rows=2, order=1, burnt=damaged and i == 2)
         m.box(-22, y1 - 0.7, ZR, 22, y1, ZR + 4.2, dim(hall, 0.2), top=lit(hall, 0.15), shadow=False)
     # Beacon mast on the workshop's far corner, a roof vent beside it.
@@ -2355,6 +2610,7 @@ def sgweap_mesh(damaged=False, crane=0, lamp=True, flash=False):
     shrub(m, -25, -24, Z0, r=2.2)
     tuft(m, -8, -23.5, Z0)
     tree(m, 23, -22, Z0, h=8.5, r=4.6)
+    tree(m, -24.5, 24.5, Z0, h=12.5, r=5.4)   # issue #152: a tall tree on the left corner
     shrub(m, 15, -23.5, Z0, r=2.2)
     tuft(m, 25.5, 2, Z0)
     if damaged:
@@ -2396,11 +2652,13 @@ def sgbarr_mesh(damaged=False, flag_phase=0.0, lamp=True):
     gold = SUN_GOLD if not damaged else dim(SUN_GOLD, 0.4)
     Z0 = 2.2
     m.box(-15, -7, Z0, 13, 15, 11.5, hall, top=lit(hall, 0.08))
-    # Roof: a raised parapet lip, the PV cell field with mullions, an air
+    # Roof: a raised parapet lip, a green roof (issue #152), an air
     # handler and a vent stack beside the antenna.
     m.box(-15.4, -7.4, 11.5, 13.4, 15.4, 12.3, lit(hall, 0.05), top=lit(hall, 0.18), shadow=False)
-    pv_field(m, (-13.5, -5.5, 12.4), (11.5, -5.5, 12.4), (11.5, 13.5, 12.4), (-13.5, 13.5, 12.4),
-             cols=4, rows=3, order=1, burnt=damaged)
+    if not damaged:
+        green_roof(m, -13.5, -5.5, 11.5, 13.5, 12.3, salt=11, step=2.0, lowcap=1.0, keep=lambda x, y: not (x > 5 and y > 6) and not (x < -7 and y > 8))
+    else:
+        m.box(-13.5, -5.5, 12.3, 11.5, 13.5, 12.4, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=1, shadow=False)
     ac_unit(m, 8.5, 9.5, 12.3, STEEL)
     m.prism(-10, 11, 12.3, 15.0, 1.0, STEEL, sides=6, top=dim(STEEL, 0.4), shadow=False)
     m.strut((-12, 12, 12.3), (-12, 12, 19.0), 0.4, POLE_DARK, shadow=False)
@@ -2443,6 +2701,7 @@ def sgbarr_mesh(damaged=False, flag_phase=0.0, lamp=True):
     bed(m, -18.5, -18.5, -15.2, -10, Z0, lowcap=1.2, salt=22, step=3.0)
     shrub(m, -17, -15, Z0, r=2.2)
     tree(m, 16, 10, Z0, h=7.5, r=4.2)
+    tree(m, -17.5, 17.5, Z0, h=10.5, r=4.6)   # issue #152: a tall tree on the left corner
     tuft(m, 4, -18, Z0)
     tuft(m, 12, -17, Z0)
     if damaged:
@@ -2498,12 +2757,11 @@ def sgtent_mesh(damaged=False, flag_phase=0.0, lamp=True):
         m.box(px - 1.0, py - 1.0, Z0, px + 1.0, py + 1.0, Z0 + 0.6, SLAB, top=lit(SLAB, 0.2), shadow=False)
     if not damaged:
         m.box(-17, -12, 12.5, 17, 16, 13.1, PALE_STEEL, top=lit(PALE_STEEL, 0.15), shadow=False)
-        for y0 in (-11, 3):
-            pv_field(m, (-16, y0, 13.2), (16, y0, 13.2), (16, y0 + 12, 13.2), (-16, y0 + 12, 13.2), cols=5, rows=2, order=1)
+        green_roof(m, -16, -11, 16, 15, 13.1, salt=12, step=2.0, lowcap=1.0)
         m.strut((-17.2, -12.2, 12.2), (17.2, -12.2, 12.2), 0.4, dim(PALE_STEEL, 0.3), order=1, shadow=False)
     else:
         m.box(-17, 2, 12.5, 17, 16, 13.1, PALE_STEEL, top=lit(PALE_STEEL, 0.15), shadow=False)
-        pv_field(m, (-16, 3, 13.2), (16, 3, 13.2), (16, 15, 13.2), (-16, 15, 13.2), cols=5, rows=2, order=1)
+        green_roof(m, -16, 3, 16, 15, 13.1, salt=13, step=2.0, lowcap=1.0)
         m.quad((-17, 2, 12.5), (-17, -12, 7.5), (17, -12, 7.5), (17, 2, 12.5), mix(PALE_STEEL, DAMAGE_SCORCH, 0.3), order=1)
         m.quad((-16, 1, 13.1), (-16, -11, 8.1), (16, -11, 8.1), (16, 1, 13.1), DAMAGE_SCORCH, order=2)
     # Flag at the near-right corner, planters along the deck's left end, a tree at the far right.
@@ -2513,6 +2771,7 @@ def sgtent_mesh(damaged=False, flag_phase=0.0, lamp=True):
         shrub(m, bx, by, Z0 + 1.6, r=1.9)
     bed(m, -18.5, -8, -16.4, 12, Z0, lowcap=1.0, salt=23, step=3.0)
     tree(m, 17.5, 12, Z0, h=7.0, r=4.0)
+    tree(m, -17.5, 17.5, Z0, h=10.5, r=4.6)   # issue #152: a tall tree on the left corner
     tuft(m, 6, -17, Z0)
     tuft(m, 12, -18, Z0)
     return m
@@ -2676,36 +2935,6 @@ FAULT_RED = (204, 0, 0)             # palette 233
 LAMP_OFF = dim(LEGACY_GRAY, 0.2)    # an unlit lamp: plain dark grey, nowhere near the gold ramp
 
 
-def sgdai_strained_mesh(phase=0, damaged=False):
-    """grid-strained overlay for the Datacenter: the green data line goes
-    amber and the mast beacon blinks amber over the body's own team-colour
-    one (the damaged body has no beacon, so its variant is the line alone)."""
-    # Fixed-palette tones only, and none that shade into the gold radius: a
-    # dark amber for the off lamp and a shaded amber line both landed on the
-    # remap ramp on the first renders (see STRAIN_ORANGE). An overlay sheet
-    # must carry zero remap-ramp pixels.
-    m = Mesh()
-    m.box(-16, -15.5, 3.2, 16, -14.9, 4.0, STRAIN_ORANGE, top=STRAIN_ORANGE, order=1, shadow=False)
-    if not damaged:
-        on = phase != 3
-        m.box(14.3, -12.7, 22, 15.7, -11.3, 23.2, STRAIN_ORANGE if on else LAMP_OFF, top=AMBER if on else LAMP_OFF,
-              order=4, shadow=False)
-    return m
-
-
-def sgcry_strained_mesh(phase=0, damaged=False):
-    """grid-strained overlay for the Cryptominer: every status pip dark, with
-    a red fault blink on the back-left rack, over the body's amber flicker."""
-    m = Mesh()
-    racks = [((-17, -12, -5, 1), 12), ((-3, -15, 10, -3), 9), ((-14, 4, -1, 17), 15), ((3, 1, 16, 15), 11)]
-    for k, ((x0, y0, x1, y1), hgt) in enumerate(racks):
-        if damaged and k == 1:
-            continue
-        pip = FAULT_RED if (k == 0 and phase in (0, 1)) else LAMP_OFF
-        m.box(x0 - 0.5, y0 + 1.5, 2.2 + hgt - 2.2, x0 + 0.1, y0 + 3.5, 2.2 + hgt - 1.2, pip, top=pip, order=2, shadow=False)
-    return m
-
-
 # ------------------------------------------------------------------ pipeline
 
 MESHES = {
@@ -2797,7 +3026,7 @@ ANIM = {
     "sgsns": ([dict(sweep=22.5 * i) for i in range(16)], [dict(damaged=True)]),
     # Beacons: on five frames, off three, Tick 200 (1.6 s). Damaged masts carry no beacon.
     "sgdai": ([dict(beacon=i < 5) for i in range(8)], [dict(damaged=True)]),
-    "sgshl": ([dict(beacon=i < 5) for i in range(8)], [dict(damaged=True)]),
+    "sgshl": ([dict(pulse=i) for i in range(8)], [dict(damaged=True)]),
     # Pad-ring chase lights, Tick 150; the damaged ring is dead.
     "sgdrn": ([dict(chase=i) for i in range(8)], [dict(damaged=True)]),
     # Amber status pips flicker, Tick 150.
@@ -4535,33 +4764,44 @@ def construction_tint(img):
     return img
 
 
-def make_frames(draw_fn, w, h, final=None, n=MAKE_FRAMES, **kwargs):
-    """Build-up strip: the finished mass rising out of the ground, anchored on
-    the sprite's own contact row, monochrome until the final frame.
+BUILD_PLINTH_Z = 2.4      # first build-up frame: the plinth (z 2.2) and nothing above it
+BUILD_COURSE_LINE = (0xE4, 0xE0, 0xD6, 255)   # fresh concrete along the open top course
 
-    Deliberately a bottom-anchored vertical scale of the finished sprite
-    rather than a hand-drawn scaffold sequence -- that is what stock RA's own
-    build-up reads as (decoding fcommake.shp shows frame 1 is a squat version
-    of the whole building, base included, growing to full height with a
-    constant footprint width), and it keeps the 15 build-ups here in step with
-    their draw functions automatically instead of needing 15 more of them.
+
+def make_frames(draw_fn, w, h, final=None, n=MAKE_FRAMES, **kwargs):
+    """Build-up strip: the finished building rising course by course at its
+    real size, monochrome until the final frame (issue #153).
+
+    Frame 0 is the plinth alone; each later frame cuts the finished model at
+    a higher horizontal plane, so the walls stand at full width and their open
+    top edge -- drawn as a pale line of fresh concrete -- climbs to the roof.
+    Nothing is scaled. Until issue #153 this was a bottom-anchored vertical
+    stretch of the whole sprite, which is what stock fcommake.shp does but
+    read on these solids as the building being inflated (the owner's note).
+    The cut happens in Mesh.draw (BUILD_CLIP), so every draw_fn built on a
+    Mesh -- all of them now -- gets it without knowing about it.
 
     `final` overrides the last frame for actors whose shipped idle frame is not
-    a plain render() of draw_fn (sgrel re-stamps its accents at native
-    resolution; arct carries a baked shadow), so construction completing never
-    shows a one-frame pop."""
-    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-    draw_fn(SD(big), w, h, **kwargs)
-    bbox = big.getbbox()
-    base_y = bbox[3] if bbox else big.height
-    mass = big.crop((0, 0, big.width, base_y))
+    a plain render() of draw_fn (accents re-stamped at native resolution, a
+    baked shadow), so construction completing never shows a one-frame pop."""
+    BUILD_CLIP.update(z=None, top=0.0, edges=[])
+    probe = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    draw_fn(SD(probe), w, h, **kwargs)
+    top = BUILD_CLIP["top"]
     frames = []
-    for i in range(n - 1):
-        t = (i + 1) / n
-        mh = max(SS, round(mass.height * t))
-        f = Image.new("RGBA", big.size, (0, 0, 0, 0))
-        f.paste(mass.resize((mass.width, mh), Image.LANCZOS), (0, base_y - mh))
-        frames.append(construction_tint(f.resize((w, h), Image.LANCZOS)))
+    try:
+        for i in range(n - 1):
+            z = BUILD_PLINTH_Z + (top - BUILD_PLINTH_Z) * i / (n - 1)
+            BUILD_CLIP.update(z=z, edges=[])
+            big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+            sd = SD(big)
+            draw_fn(sd, w, h, **kwargs)
+            if i:
+                for a, b in BUILD_CLIP["edges"]:
+                    sd.line([a, b], fill=BUILD_COURSE_LINE, width=0.6)
+            frames.append(construction_tint(big.resize((w, h), Image.LANCZOS)))
+    finally:
+        BUILD_CLIP.update(z=None, edges=[])
     frames.append(final if final is not None else render(draw_fn, w, h, **kwargs))
     return frames
 

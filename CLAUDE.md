@@ -430,10 +430,11 @@ is the regression check.
    `heli.shp` for the frame-0-is-north / counter-clockwise facing convention, `sam2.shp` for what a
    32-facing turret keeps identical across facings, `silo2.shp` for fill-stage layout, `fcommake.shp`
    for build-ups, `powrdead.shp`/`hhusk.shp` for rubble and husks.
-8. **Build-ups are derived, not hand-drawn** — RA's own are a squat version of the finished building
-   growing to full height at constant footprint width, so `make_frames()` is a bottom-anchored
-   vertical scale plus a grey construction tint. That keeps 15 build-ups in step with their draw
-   functions instead of needing 15 more of them (issue #74).
+8. **Build-ups are derived, not hand-drawn** — one function for every building keeps the build-ups in step
+   with their draw functions (issue #74). Since issue #153 `make_frames()` cuts the finished `Mesh` at a rising
+   plane (`BUILD_CLIP` in `Mesh.draw`): the plinth first, then the walls at full size climbing to the roof, a pale
+   course line along the cut and scaffold poles round each part still rising, grey until the last frame. The old
+   bottom-anchored stretch (stock `fcommake.shp`'s method) read as the building being inflated - don't bring it back.
 9. **Two distinct failure modes, don't conflate them.** *Silhouette collision* — two actors rendering
    alike (issues #34, #36, #58, #64, #65). *Wrong mechanic* — perfectly legible art describing
    something the actor doesn't do: the Vault as an ore silo, the Recycling Depot as an oil pumpjack,
@@ -654,7 +655,8 @@ is the regression check.
     gold accent when on, dead grey when off) and `ac_unit()`; and every building carries two animated things
     (the factory's gantry and a welding flash, the barracks' flag and door lamp, the pylon's corona and
     transformer lamp) so a still frame is never the whole sprite. Third pass, at the owner's request: the same
-    cell fields on the Yard's vault ribs and wall panel, the Refinery's roof teeth and tower cap, and both Solar
+    cell fields on the Yard's vault ribs and wall panel, the Refinery's roof teeth and tower cap (all planted since
+    issue #152), and both Solar
     Arrays (`pv_panel()`'s face and mullions are `PV_CELL` / `PV_CELL_DARK` now), so every photovoltaic surface
     in the mod is one material; `PANEL_BLUEBLACK` is left for glass strips and the drones' parked airframes.
 29. **Map actors are placed by script, and the script needs no engine (issue #131).** `bits/place_villages.py`
@@ -682,7 +684,9 @@ is the regression check.
     Battery Bank (issue #151, the owner's second note: one huge battery with terminal posts, no solar lid; `pulse` idle overlay, blue `energy` overlay), Recycling Depot (scrap bay under
     a team-coloured gantry; the magnet is the `crane` idle overlay, which replaced `smoke`), Smart Grid Relay
     (fuel-cell drum, pulsing accent slits), Hydrogen Plant (cylinders kept, hall with cell roof, animated in `ANIM`);
-    the Wind Turbine stays as it was at the owner's call. First drafts the owner turned down, so don't re-propose
+    the Wind Turbine stays as it was at the owner's call. **Panels only on power buildings (issue #152, the owner's rule):** `pv_field()` / `pv_panel()` belong on the
+    Solar Arrays and the Hydrogen Plant only; every other roof is `planted_roof()` (irregular marks - a seamed metal
+    roof or any regular grid still reads as panels) or `green_roof()`, with a tree beside the building where one fits. B3 is done (issue #154): Cryptominer as three stacked shipping-container rigs with turning fans, Datacenter as a glass campus with cooling towers venting (`beacon` frames), Shelter as an earth-bermed bunker with a pulsing emitter (`pulse` in `ANIM`, 8 frames), Sensor Array as a lattice mast with a sweeping phased-array panel, Seed Vault (`bio`, `gen_world_scenery.py`) as an entrance in a turfed hill whose door slit shimmers (4 idle frames now). First drafts the owner turned down, so don't re-propose
     them: Depot as hopper and shredder, Relay as transformer and mast, a taller turbine, spherical hydrogen tanks. Regenerating rewrites
     about twenty unrelated sheets by a handful of pixels here (library drift, as with `harv*.png`) - restore every
     sheet you did not mean to change from git.

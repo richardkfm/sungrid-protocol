@@ -32,10 +32,12 @@ derrick, not as old iron. The derrick keeps its name and the stock colours.)
 
 Re-running is byte-identical: every scatter position is a pure integer hash.
 """
+import math
+
 from PIL import Image
 
 from gen_concept_art import (
-    BARK, BUILDING_YAW, CONCRETE, DAMAGE_SCORCH, DIRT, FAM, GREEN_ACCENT, GREEN_PRIMARY, LAMP_OFF, LEAF_DARK, LEAF_DEEP, LEAF_MID, LEAF_PALE, LEGACY_GRAY, LEGACY_GRAY_DARK, Mesh,
+    BARK, BUILDING_YAW, CONCRETE, DAMAGE_SCORCH, DIRT, FAM, Flat, GREEN_ACCENT, GREEN_PRIMARY, LAMP_OFF, LEAF_DARK, LEAF_DEEP, LEAF_MID, LEAF_PALE, LEAF_SAGE, LEGACY_GRAY, LEGACY_GRAY_DARK, Mesh,
     PAD_TOP, PALE_STEEL, PANEL_BLUEBLACK, POLE_DARK, RUST, SG1x1_H, SG1x1_W, STEEL, _dead_origin,
     _embers, _mesh_render, _oy, _rubble_diamond, _scatter, _scrap_tone, _slab, bed, dim, dome,
     green_roof, indexed_strip, lit, make_frames, mix, plinth, pv_panel, render, save_pngsheet,
@@ -285,7 +287,8 @@ def hosp_mesh(damaged=False, lamp=True):
         m.quad((-15, -10, 8.3), (-6, -10, 8.3), (-6, -2, 10.2), (-15, -2, 10.2), LEAF_PALE, order=2)
     else:
         m.quad((-15, -10, 2.6), (-6, -10, 8.3), (-6, -2, 10.2), (-15, -2, 3.4), dim(LEAF_PALE, 0.25), order=2)
-    pv_panel(m, 9, 3, 8, 9, 2.2, rise=5.0, damaged=damaged)
+    # A herb garden where a solar panel stood (issue #152: only power buildings carry panels).
+    bed(m, 9, 3, 17, 12, 2.2, salt=33, lowcap=1.4)
     m.prism(13, 13, 2.2, 9.5, 3.2, PALE_STEEL, sides=10, top=GREEN_PRIMARY if not damaged else DAMAGE_SCORCH)
     m.box(8, -15, 2.2, 16.5, -5, 2.5, PAD_TOP, top=lit(PAD_TOP, 0.05), shadow=False)
     m.box(8.5, -14.5, 2.5, 16, -14, 2.6, GREEN_PRIMARY, top=GREEN_PRIMARY, order=1, shadow=False)
@@ -299,47 +302,71 @@ def hosp_mesh(damaged=False, lamp=True):
     return m
 
 
-def bio_mesh(damaged=False):
-    """Seed Vault: a half-buried concrete vault under a meadow roof with two
-    vent stacks, an entrance portal with a steel-rimmed vault door at the
-    front, a cold-storage plant at the right, a tree, beds. Damaged: the
-    door is blown, a vent is down, the roof is scorched."""
+VAULT_GLOW = ((0x5C, 0x9C, 0xA8), (0x78, 0xC0, 0xC8), (0xA0, 0xDC, 0xDC), (0x78, 0xC0, 0xC8))
+
+
+def bio_mesh(damaged=False, glow=0):
+    """Seed Vault (redesign, issue #154): a concrete entrance wedge standing
+    out of a grassy hillside, the way a real seed vault looks -- the store
+    itself is inside the hill. A lit slit over the door shimmers (`glow`
+    0-3, the idle animation); two vents break the turf. Damaged: the slit
+    is dark, the door blown, a vent down, the turf scorched."""
     m = Mesh()
     plinth(m, CIV_HALF, band=False)
-    conc = CONCRETE
-    m.box(-16, -3, 2.2, 14, 14, 8.5, dim(conc, 0.05), top=lit(conc, 0.1))
-    keep = lambda x, y: not (-4 < x < 3.5 and 3 < y < 10.5)
-    bed(m, -15.5, -2.5, 13.5, 13.5, 8.5, h=0.8, step=3.4, lowcap=1.4, salt=41, keep=keep)
+    # The hill: a stepped turf mound over the back of the plot.
+    m.prism(2, 4, 2.2, 3.4, 16.5, DIRT, sides=14, top=LEAF_DARK)
+    for k in range(6):
+        t = k / 6
+        r = 16.0 * math.cos(t * math.pi / 2 * 0.9)
+        za, zb = 3.4 + k * 1.8, 3.4 + (k + 1) * 1.8
+        m.prism(2, 4, za, zb, r, (LEAF_DEEP, LEAF_DEEP, LEAF_DARK, LEAF_DARK, LEAF_MID, LEAF_MID)[k], sides=14,
+                top=(LEAF_DARK, LEAF_DARK, LEAF_MID, LEAF_MID, LEAF_SAGE, LEAF_SAGE)[k], shadow=(k == 0))
+    for i in range(34):
+        a_ = i * 2 * math.pi / 34 + 0.3
+        rr = 2 + 13 * _scatter(i, 41, 1)
+        px, py = 2 + rr * math.cos(a_), 4 + rr * math.sin(a_)
+        if -6 < px < 6 and py < 0:
+            continue
+        zc = 3.4 + 10.8 * max(0.0, 1 - (rr / 16.0) ** 2) ** 0.5
+        c = _scatter(i, 41, 2)
+        if c < 0.12:
+            m.prism(px, py, zc, zc + 1.0, 1.3, dim(CONCRETE, 0.05), sides=6, top=lit(CONCRETE, 0.3), shadow=False)
+        else:
+            col, top = ((LEAF_DEEP, LEAF_DARK) if c < 0.5 else (LEAF_DARK, LEAF_SAGE) if c < 0.85 else (LEAF_MID, LEAF_PALE))
+            m.prism(px, py, zc, zc + 0.7, 1.3 + c, col, sides=7, top=top, shadow=False)
     if damaged:
-        m.box(-12, 5, 9.3, -4, 12, 9.4, DAMAGE_SCORCH, top=DAMAGE_SCORCH, order=2, shadow=False)
-    m.prism(-2, 8, 9.3, 12.5, 1.6, PALE_STEEL, sides=8, top=dim(PALE_STEEL, 0.4))
-    if not damaged:
-        m.prism(1.5, 5, 9.3, 12.5, 1.6, PALE_STEEL, sides=8, top=dim(PALE_STEEL, 0.4))
-    else:
-        m.strut((1.5, 5, 9.4), (5.5, 2.5, 9.6), 1.4, dim(PALE_STEEL, 0.2), cap=DAMAGE_SCORCH)
-    m.box(-8, -13, 2.2, 0, -3, 9.0, conc, top=lit(conc, 0.12))
+        m.prism(-2, 8, 11.5, 11.6, 5.0, DAMAGE_SCORCH, sides=9, top=DAMAGE_SCORCH, shadow=False)
+    # The entrance wedge: a tall, narrow concrete portal out of the hill.
+    conc = lit(CONCRETE, 0.4)
+    m.box(-4, -16, 2.2, 4, 2, 11.5, conc, top=lit(conc, 0.12))
+    m.box(-4.4, -16.4, 11.5, 4.4, 2, 12.3, dim(conc, 0.15), top=lit(conc, 0.2), shadow=False)
+    for y in (-11.5, -7, -2.5):
+        m.box(-4.4, y, 3.0, -3.9, y + 0.5, 11.3, dim(conc, 0.3), order=1, shadow=False, top_face=False)
+    # Door and the lit slit above it.
     door = PANEL_BLUEBLACK if not damaged else DAMAGE_SCORCH
-    m.box(-6.8, -13.4, 2.6, -1.2, -13.0, 8.0, door, top=door, order=1, shadow=False)
+    m.box(-2.4, -16.4, 2.4, 2.4, -16.0, 7.6, door, top=door, order=1, shadow=False)
     rimc = PALE_STEEL if not damaged else dim(PALE_STEEL, 0.3)
-    m.box(-7.3, -13.5, 2.4, -0.7, -13.1, 3.0, rimc, top=rimc, order=2, shadow=False)
-    m.box(-7.3, -13.5, 7.8, -0.7, -13.1, 8.4, rimc, top=rimc, order=2, shadow=False)
-    m.box(-7.3, -13.5, 2.4, -6.7, -13.1, 8.4, rimc, top=rimc, order=2, shadow=False)
-    m.box(-1.3, -13.5, 2.4, -0.7, -13.1, 8.4, rimc, top=rimc, order=2, shadow=False)
+    for (x0, z0, x1, z1) in ((-2.8, 2.4, -2.4, 7.9), (2.4, 2.4, 2.8, 7.9), (-2.8, 7.6, 2.8, 7.9)):
+        m.box(x0, -16.5, z0, x1, -16.1, z1, rimc, top=rimc, order=2, shadow=False)
+    slit = Flat(VAULT_GLOW[glow % 4]) if not damaged else LAMP_OFF
+    m.box(-3.2, -16.55, 9.0, 3.2, -16.15, 10.6, slit, top=slit, order=2, shadow=False, top_face=False)
+    m.box(-4.45, -12, 9.0, -4.05, -3, 10.6, slit, top=slit, order=2, shadow=False, top_face=False)
+    # Apron and path.
+    m.quad((-5, -16, 2.25), (5, -16, 2.25), (5, -18, 2.25), (-5, -18, 2.25), dim(PAD_TOP, 0.1), order=1)
+    # Vents through the turf.
+    m.prism(-6, 10, 9.0, 13.0, 1.4, PALE_STEEL, sides=8, top=dim(PALE_STEEL, 0.4))
     if not damaged:
-        tilted_disc(m, -4, -13.7, 5.2, 1.5, (0, -1, 0), PALE_STEEL, inner=dim(PALE_STEEL, 0.3), sides=8, order=3)
-    m.quad((-8.5, -13, 2.25), (0.5, -13, 2.25), (0.5, -17, 2.25), (-8.5, -17, 2.25), dim(PAD_TOP, 0.1), order=1)
-    m.box(5, -14, 2.2, 13, -7, 7.5, PALE_STEEL, top=lit(PALE_STEEL, 0.1))
-    for z in (3.4, 4.8, 6.2):
-        m.box(5.5, -14.3, z, 12.5, -14.0, z + 0.5, dim(PALE_STEEL, 0.5), top=dim(PALE_STEEL, 0.5), order=1, shadow=False)
-    m.strut((12, -7, 7.5), (12, -3, 7.5), 0.5, dim(PALE_STEEL, 0.3))
-    if not damaged:
-        tree(m, 15, 0, 2.2, h=7.5, r=4.2)
+        m.prism(9, 6, 8.0, 12.0, 1.4, PALE_STEEL, sides=8, top=dim(PALE_STEEL, 0.4))
     else:
-        m.strut((15, 0, 2.2), (15, 0, 5.5), 0.7, BARK, cap=dim(BARK, 0.3))
-    bed(m, -16.5, -16.5, -10, -5, 2.2, salt=42)
-    shrub(m, -12, -8, 2.8, r=2.4)
-    tuft(m, 3, -16, 2.2)
-    tuft(m, 16, -10, 2.2)
+        m.strut((9, 6, 8.0), (12.5, 3.5, 8.6), 1.2, dim(PALE_STEEL, 0.2), cap=DAMAGE_SCORCH)
+    if not damaged:
+        tree(m, 14.5, -9, 2.2, h=9.0, r=4.4)
+    else:
+        m.strut((14.5, -9, 2.2), (14.5, -9, 5.5), 0.7, BARK, cap=dim(BARK, 0.3))
+    bed(m, -16.5, -16.5, -8, -8, 2.2, salt=42)
+    shrub(m, -12, -6, 2.2, r=2.2)
+    tuft(m, 7, -16, 2.2)
+    tuft(m, 16, -14, 2.2)
     return m
 
 
@@ -405,8 +432,11 @@ def main():
     save_pngsheet(indexed_strip(mk, [None] * (len(mk) - 1) + [silhouette_shadow(hosp[0], 2, 2)], CIV_W, CIV_H),
                   "hospmake.png", CIV_W, CIV_H, len(mk), indexed=True)
 
-    # Seed Vault: stock bio.shp's layout -- idle 0, damaged-idle 1, dead 2.
-    bio = [civ_frame(bio_mesh), civ_frame(bio_mesh, decals=BIO_SCORCH, damaged=True), render(bio_dead_draw, CIV_W, CIV_H)]
+    # Seed Vault (issue #153): idle 0-3 (the slit over the door shimmers),
+    # damaged-idle 4, dead 5.
+    bio = [civ_frame(bio_mesh, glow=i) for i in range(4)]
+    bio += [civ_frame(bio_mesh, decals=BIO_SCORCH, damaged=True), render(bio_dead_draw, CIV_W, CIV_H)]
+    assert len(bio) == 6
     save_pngsheet(indexed_strip(bio, [silhouette_shadow(f, 2, 2) for f in bio], CIV_W, CIV_H),
                   "bio.png", CIV_W, CIV_H, len(bio), indexed=True)
     mk = make_frames(civ_draw_fn(bio_mesh), CIV_W, CIV_H, final=bio[0])

@@ -39,14 +39,16 @@ hosp: # Sungrid art (issue #122) on the stock frame layout; bits/gen_world_scene
 	icon:
 		Filename: hospicon.shp
 
-bio: # Sungrid art (issue #122) on the stock frame layout; bits/gen_world_scenery.py.
+bio: # Sungrid art (issue #122, redrawn in #154); bits/gen_world_scenery.py. The slit over the door shimmers.
 	Defaults:
 		Filename: bio.png
 	idle:
+		Length: 4
+		Tick: 250
 	damaged-idle:
-		Start: 1
+		Start: 4
 	dead:
-		Start: 2
+		Start: 5
 		Tick: 800
 	make:
 		Filename: biomake.png

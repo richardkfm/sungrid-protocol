@@ -6303,3 +6303,69 @@ look like a huge battery, and show the charge the bank holds with Day/Night on, 
   mod sheet, and the negative control (`energy:` Length 10) fails with `sgvltenergy.png does not contain frames: 9`.
   Unrelated sheets the generator rewrote by drift were restored from git.
 
+### 152. Solar panels only on buildings that make solar power; green roofs and trees instead
+
+**Status:** done, not verified in a live client. The owner's rule: a panel on a roof reads as "this building makes
+power", which was false for most of the roster after issue #130's third pass spread `pv_field()` across it.
+
+- Panels stay on the two Solar Arrays and, at the owner's call, the Hydrogen Plant (a power building, so a panel there
+  does not mislead).
+- New `planted_roof()` in `gen_concept_art.py`, called like `pv_field()` so a panel converts in place: a flat
+  `LEAF_MID` mat (`Flat`, because the key light greys a lit slope) under three layers of irregular, hashed marks -
+  dark drifts, clumps with pale crowns, soil gaps and cream flower specks - never in rows. A first draft in graphite
+  metal with standing seams read as grey panels to the owner, and plain clumps as too flat; both rejected.
+- Planted: the Recycling Depot's cabin lid, the Materials Refinery's three sawteeth and tower cap, the whole
+  Construction Yard vault, the War Factory's four sawteeth. The Yard's vertical wall panel became a louvre bank. Both
+  barracks have `green_roof()` beds instead of cell fields, denser (`step` 2.0; `green_roof` gained `step`/`lowcap`
+  arguments, defaults unchanged so the other callers draw byte-for-byte as before).
+- A tall tree beside the Refinery, War Factory and both barracks (left corner) and the Yard (near corner, the vault
+  hides the left one); none fits beside the Depot.
+- The Field Clinic's (`HOSP`, `gen_world_scenery.py`) ground panel is a herb bed. The neutral Ground Array scenery
+  keeps its panels - it is a solar array.
+- Photographic cameos unchanged (the owner's renders, some with solar roofs; the owner's call).
+- Checks: no frame size, count or sequence changed; team-colour pixel counts per sheet unchanged (Assembly Barracks
+  -6, a corner newly behind the tree); unrelated sheets rewritten by drift restored from git.
+
+
+### 153. Build-ups rise course by course instead of stretching
+
+**Status:** done, not verified in a live client. The owner's note: the build-up looked "like someone is blowing air
+into a balloon". Since issue #74 `make_frames()` was a bottom-anchored vertical stretch of the finished sprite (what
+stock `fcommake.shp` does), which on the `Mesh` solids read as the building being inflated.
+
+- `make_frames()` now cuts the finished model at a rising horizontal plane: frame 0 is the plinth alone
+  (`BUILD_PLINTH_Z` 2.4), each later frame raises the cut, and the last frame is the finished building as before.
+  Nothing is scaled; the walls stand at full width from the first frame.
+- The cut is in `Mesh.draw` (`BUILD_CLIP`, `_clip_below()`), so every draw function built on a `Mesh` - all of them,
+  in both generators - gets it without changes. The open top edge of every cut face is drawn as a pale line of fresh
+  concrete (`BUILD_COURSE_LINE`), and is occlusion-correct because nothing above the plane is drawn.
+- Scaffolding, at the owner's request after the first draft: `Mesh._scaffold()` stands four corner poles and a top rail
+  around every solid the cut is passing through and that is at least `SCAFFOLD_MIN` (5) across; it disappears once that
+  part is finished. Trees are excluded (`Mesh.no_scaffold`).
+- Still monochrome until the last frame (`construction_tint`), still 9 frames (`MAKE_FRAMES`), so no sequence changed.
+- Checks: `--check-missing-sprites` clean; only `*make.png` sheets changed, unrelated sheets rewritten by drift
+  restored from git.
+
+### 154. Redesign batch B3: the tech buildings
+
+**Status:** done, not verified in a live client. Third batch of issue #150's package, each design chosen by the owner
+before drawing and approved from an animated before/after GIF (with issue #153's build-up).
+
+- **Cryptominer** (`sgcry`, "container rigs"): three stacked, salvaged shipping containers (rust, teal, grey) with
+  green tops, status pips and turning fans (`_cry_fan()`, a flat blade bar 45 degrees a frame); the strained sheet
+  shows amber fault pips.
+- **Datacenter for AI** (`sgdai`, "glass campus"): glass curtain walls on both visible faces (`Flat` glass with dark
+  mullions), a green roof with a plant room and an AC unit, a gold canopy over the entrance, an antenna whose lamp
+  blinks, and two cooling towers whose vapour puff follows the `beacon` frame; a tree at the left corner.
+- **Resilience Shelter** (`sgshl`, "earth-bermed bunker"): a turf berm and dome with a concrete portal box (green roof,
+  wing walls, pale blast doors, gold band) and an emitter mast whose ring pulses; `ANIM` gives it 8 idle frames
+  (`pulse`), the same count as before.
+- **Sensor Array** (`sgsns`, "phased-array mast"): an equipment cabinet with a green roof beside a four-leg lattice mast
+  carrying a ribbed flat panel tilted 20 degrees that sweeps (`sweep`), with a back face and a gold beacon; the damaged
+  frame drops the panel onto the plinth.
+- **Seed Vault** (`bio`, `gen_world_scenery.py`, "vault in a hillside"): a smooth turfed hill with clumps and rocks, a
+  concrete entrance wedge with ribs and a door, and a light slit over the door and on the lit side that shimmers
+  (`glow`). `sequences/structures.yaml`'s `bio:` is now idle 4 frames (`Tick` 250), damaged idle at 4, dead at 5.
+- Photographic cameos unchanged. Panels: none (issue #152's rule).
+- Checks: `--check-missing-sprites` and `--check-yaml` clean; frame counts unchanged except the Seed Vault's idle;
+  unrelated sheets rewritten by drift restored from git.
