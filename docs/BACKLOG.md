@@ -6402,3 +6402,7 @@ approved from an animated before/after GIF.
   rule 12); the old `drone_model()` is gone.
 - Photographic cameos unchanged. Checks: `--check-missing-sprites` and `--check-yaml` clean; unrelated sheets rewritten
   by drift restored from git.
+
+**Package closed (2026-12-14).** B4 (Arc Turret, Grid Defense Turret, Disruptor Trooper, Solar Array, Advanced Solar
+Array) was shown to the owner with design options and kept as it is: "they are fine as they are". Issue #150's package
+ends with B1-B3 and the Battery Bank.
