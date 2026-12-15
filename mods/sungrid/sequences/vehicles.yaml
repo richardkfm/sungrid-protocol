@@ -119,7 +119,7 @@ hhusk2:
 
 1tnk:
 	Defaults:
-		Filename: 1tnk.shp
+		Filename: 1tnk.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True
@@ -135,12 +135,12 @@ hhusk2:
 
 1tnk.destroyed:
 	idle:
-		Filename: 1tnk.shp
+		Filename: 1tnk.png
 		Facings: 32
 		UseClassicFacings: True
 		ZOffset: -512
 	turret:
-		Filename: 1tnk.shp
+		Filename: 1tnk.png
 		Start: 32
 		Facings: 32
 		UseClassicFacings: True
@@ -148,7 +148,7 @@ hhusk2:
 
 2tnk:
 	Defaults:
-		Filename: 2tnk.shp
+		Filename: 2tnk.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True
@@ -164,12 +164,12 @@ hhusk2:
 
 2tnk.destroyed:
 	idle:
-		Filename: 2tnk.shp
+		Filename: 2tnk.png
 		Facings: 32
 		UseClassicFacings: True
 		ZOffset: -512
 	turret:
-		Filename: 2tnk.shp
+		Filename: 2tnk.png
 		Start: 32
 		Facings: 32
 		UseClassicFacings: True
@@ -177,7 +177,7 @@ hhusk2:
 
 3tnk:
 	Defaults:
-		Filename: 3tnk.shp
+		Filename: 3tnk.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True
@@ -193,12 +193,12 @@ hhusk2:
 
 3tnk.destroyed:
 	idle:
-		Filename: 3tnk.shp
+		Filename: 3tnk.png
 		Facings: 32
 		UseClassicFacings: True
 		ZOffset: -512
 	turret:
-		Filename: 3tnk.shp
+		Filename: 3tnk.png
 		Start: 32
 		Facings: 32
 		UseClassicFacings: True
@@ -206,7 +206,7 @@ hhusk2:
 
 4tnk:
 	Defaults:
-		Filename: 4tnk.shp
+		Filename: 4tnk.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True
@@ -222,12 +222,12 @@ hhusk2:
 
 4tnk.destroyed:
 	idle:
-		Filename: 4tnk.shp
+		Filename: 4tnk.png
 		Facings: 32
 		UseClassicFacings: True
 		ZOffset: -512
 	turret:
-		Filename: 4tnk.shp
+		Filename: 4tnk.png
 		Start: 32
 		Facings: 32
 		UseClassicFacings: True
@@ -259,7 +259,7 @@ arty:
 
 jeep:
 	Defaults:
-		Filename: jeep.shp
+		Filename: jeep.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True
