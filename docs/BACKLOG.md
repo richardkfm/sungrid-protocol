@@ -6418,3 +6418,52 @@ reported it because a cancelled job does not fail the run loudly and the packagi
 Fix: `runs-on: macos-15` (also Apple Silicon, so the build is otherwise unchanged). A tag builds with the workflow
 file at its own commit, so beta16 cannot be repaired after the fact; the next tag carries the fix. When a release is
 tagged, check that all three platform jobs succeeded and the release lists the `.dmg`, not only that the run finished.
+
+### 157. Modern tanks and Ranger (VISUAL_PROPOSALS B7, tier 2)
+
+**Status:** Done (2026-12-15), **seen in a running client**. Type: art. Owner-approved from an animated before/after
+review (`docs/concept-art/issue157-vehicles.png` is one frame of it).
+
+The four tanks (`1TNK`-`4TNK`) and the Ranger (`JEEP`) were the stock Red Alert sprites. The owner picked "tanks first"
+after the building package closed, with a faction split and the Ranger as the fifth unit.
+
+**First draft, rejected (2026-12-14).** The five drawn on `gen_core_units.py`'s path (`vehicle_frame` ->
+`_mesh_render`): the owner chose none - "the original ones have way better shading and thus are better visible on all
+kinds of bgs". Decoding the stock sheets explained it: stock `2tnk.shp` puts ~90% of its pixels on the remap ramp
+across the whole of it, has a black barrel and lower edge and uses ~25 indices; the draft's LANCZOS downscale gave
+~150 indices, the remap squeezed into 82-89, and face edges blurred into mid tones.
+
+**Second approach.** A renderer of its own in `mods/sungrid/bits/gen_tanks.py` (CLAUDE.md art rule 31): one face per
+pixel from a 4x id buffer, the team colour over hull and turret on the full ramp from a lower key light, the turret two
+steps darker, a light speckle, a dark lower contour. A Medium Tank sample of it was shown first on sand, grass, snow and
+dark ground. Then the owner asked for "a little more modern touch" and, asked before drawing, chose: angular stealth
+facets; a roof gun pod, a sensor mast and lamp strips (smoke launchers not picked); sleek Consortium vs rugged Assembly;
+the Ranger as an armoured scout car. After the first look the owner asked for softer, less pixelated edges: a pixel
+shared by faces of one material now takes their coverage-weighted tone, the speckle is a third of what it was, the lower
+contour is the team colour's dark end (black only under dark parts), and guns and tracks are dark grey. Approved: all
+five.
+
+- **Light Tank** (Consortium, 24 px): wedge hull, flat diamond turret, long gun, roof gun pod, lamp strip, solar strip.
+- **Medium Tank** (Consortium, 36 px): sharper wedge, angled turret, muzzle brake, gun pod, sensor mast, lamp strip,
+  solar strip.
+- **Ranger** (Consortium, 24 px): closed four-wheel scout car with a sloped nose, an angled cab and a dark windscreen; a
+  small round turret with a machine gun.
+- **Heavy Tank** (Assembly, 36 px): slab hull, grey add-on armour bricks on the nose and the turret cheeks, a slat cage
+  across the rear, twin guns, gun pod, mast, lamp strip.
+- **Mammoth Tank** (Assembly, 48 px): double tracks, bricks and slat cage, a broad turret with twin heavy guns, angular
+  grey missile pods on the shoulders, gun pod, mast, lamp strip.
+
+The salvage look of the first draft (exhaust stacks, spare track links) was dropped. Each sheet mirrors its stock
+`.shp`: 64 frames (hull 32, turret 32) at 24, 36 or 48 px, so `sequences/vehicles.yaml` changed by `Filename` only,
+the `*.destroyed` husks reuse the sheet under their dark overlay, and selection boxes and health bars did not move.
+Icons (`*icon.shp`) and muzzles (`gunfire2`, `minigun`) stay stock.
+
+**Checks.** `make`; `--check-missing-sprites` clean, with the negative control (the Mammoth's `turret` `Start` 33 ->
+`4tnk.png does not contain frames: 64`); `--check-yaml` clean across all maps; `--png-sheet-export` reads every sheet
+at its frame size. Live: a throwaway snow map launched with `Launch.Map=` (fog off, one playable player, the vehicles
+placed in the corner the camera opens on; `Camera.Position` set from Lua logged but did not move the view) showed all
+five with team colour, shadows and turrets aligned at three facings. Not committed.
+
+**Files:** `mods/sungrid/bits/gen_tanks.py`, `mods/sungrid/bits/{1tnk,2tnk,3tnk,4tnk,jeep}.png`,
+`mods/sungrid/sequences/vehicles.yaml`, `docs/concept-art/issue157-vehicles.png`, `CHANGELOG.md`, `CLAUDE.md`,
+`docs/VISUAL_PROPOSALS.md`.
