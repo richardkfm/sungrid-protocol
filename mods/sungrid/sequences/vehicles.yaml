@@ -235,7 +235,7 @@ hhusk2:
 
 v2rl:
 	Defaults:
-		Filename: v2rl.shp
+		Filename: v2rl.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True
@@ -248,7 +248,7 @@ v2rl:
 
 arty:
 	idle:
-		Filename: arty.shp
+		Filename: arty.png
 		Facings: 32
 		UseClassicFacings: True
 	muzzle:
@@ -276,7 +276,7 @@ jeep:
 
 apc:
 	Defaults:
-		Filename: apc.shp
+		Filename: apc.png
 	idle:
 		Facings: 32
 		UseClassicFacings: True

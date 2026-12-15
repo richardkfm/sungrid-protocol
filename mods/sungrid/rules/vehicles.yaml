@@ -45,8 +45,9 @@ V2RL:
 		Weapon: V2Explode
 	ProducibleWithLevel:
 		Prerequisites: vehicles.upgraded
+	# Sized to the 48 px sprite (issue #158; the stock 40 px one was 1194).
 	Selectable:
-		DecorationBounds: 1194, 1194
+		DecorationBounds: 1536, 1536
 	WithProductionIconOverlay:
 		Types: Veterancy
 		Prerequisites: vehicles.upgraded
@@ -285,9 +286,13 @@ ARTY:
 		RevealGeneratedShroud: False
 	RevealsShroud@GAPGEN:
 		Range: 4c0
+	# Sized to the 48 px sprite, and the muzzle moved to its longer, higher barrel's tip
+	# (issue #158; stock 624,0,208). Bounds stays the default cell.
+	Selectable:
+		DecorationBounds: 1280, 1280
 	Armament:
 		Weapon: 155mm
-		LocalOffset: 624,0,208
+		LocalOffset: 646,0,615
 		MuzzleSequence: muzzle
 	AttackFrontal:
 		TargetFrozenActors: True

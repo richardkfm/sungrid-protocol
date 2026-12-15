@@ -6467,3 +6467,45 @@ five with team colour, shadows and turrets aligned at three facings. Not committ
 **Files:** `mods/sungrid/bits/gen_tanks.py`, `mods/sungrid/bits/{1tnk,2tnk,3tnk,4tnk,jeep}.png`,
 `mods/sungrid/sequences/vehicles.yaml`, `docs/concept-art/issue157-vehicles.png`, `CHANGELOG.md`, `CLAUDE.md`,
 `docs/VISUAL_PROPOSALS.md`.
+
+### 158. APC, Artillery and Surge Rocket Launcher (VISUAL_PROPOSALS B7, tier 3)
+
+**Status:** Done (2026-12-15), **seen in a running client**. Type: art. Owner-approved from an animated before/after
+review (`docs/concept-art/issue158-vehicles.png`: stock on the left, the shipped sheets on the right).
+
+The rest of B7's tier 3 after issue #157's Ranger: `APC` (the Assembly's troop carrier), `ARTY` (the Consortium's
+Artillery) and `V2RL` (the Assembly's Surge Rocket Launcher) were the stock sprites. Asked before drawing, the owner
+chose a wedge carrier for the APC, an open howitzer for the Artillery, an erector truck for the launcher, and the
+Consortium's solar strip on the Artillery like the tanks.
+
+- **APC** (Assembly, 24 px): a wide, low tracked hull with a sloped wedge nose, grey armour bricks on the flanks and
+  the front deck, two roof hatches, a roof gun pod and the white lamp strip. Its rear ramp opens in the stock sheet's
+  six extra frames (32-34 at facing 28, opening; 35-37 at facing 4, closing). Nothing plays them - stock `apc.shp`'s
+  `open`/`unload` sequences are referenced by no trait here either - so the ramp is not seen in a match.
+- **Artillery** (Consortium, x1.35 in a 48 px frame, stock 24): a low tracked chassis, a gun mount at the rear, a long
+  barrel raised 26 degrees with a muzzle brake, recoil spades, the solar strip and the lamp strip. The barrel casts no
+  stencil shadow and the spades have no struts: at this size both came out as thin grey streaks behind the hull.
+- **Surge Rocket Launcher** (Assembly, x1.25 in a 48 px frame, stock 40): a six-wheel truck, a grey armoured cab with a
+  dark windscreen, roof bricks and a sensor mast, a team-coloured flatbed with a slat cage, and one white missile with
+  a violet warhead and team fins on an erector rail; the empty frames show the bare rail. The stock sheet's 16 extra
+  frames (the rail raised, 8 facings loaded, then 8 empty) are drawn the same way and are, like stock, unused.
+
+After the first look the owner asked for softer edges again and for the Artillery and the launcher to be bigger. These
+three skip `vehicle_indexed`'s speckle and contour and go through `soften()` in `gen_tanks.py`: each team pixel's ramp
+step and each grey pixel's tone is blended 45% toward its four neighbours of the same material, the lower contour is
+three ramp steps (not five), and tracks and wheels are lighter (`TRACK_LIGHT` / `HUB_LIGHT`). The five issue #157
+sheets are byte-identical after regenerating.
+
+Bigger frames are not a Filename-only change: `V2RL`'s `DecorationBounds` went 1194 -> 1536 and `ARTY` gained
+`Selectable: DecorationBounds: 1280, 1280` (both sized from the widest drawn frame; `Bounds` stays the default cell),
+and `ARTY`'s `Armament.LocalOffset` moved 624,0,208 -> 646,0,615 to the longer, higher barrel's tip (computed from the
+model: 15.1 px forward and 14.4 px up seen side on). Icons and muzzles (`gunfire2`, `minigun`) stay stock.
+
+**Checks.** `make`; `--check-missing-sprites` clean, with a negative control on each sheet (`apc.png does not contain
+frames: 38`, `arty.png ... 32`, `v2rl.png ... 80`); `--check-yaml` clean across all maps. Live, on a throwaway snow
+map (not committed): all three render with team colour and shadows, and four Artillery force-attacking a Mammoth
+Tank from four sides fire with the shell trail leaving the barrel tip.
+
+**Files:** `mods/sungrid/bits/gen_tanks.py`, `mods/sungrid/bits/{apc,arty,v2rl}.png`,
+`mods/sungrid/sequences/vehicles.yaml`, `mods/sungrid/rules/vehicles.yaml`, `docs/concept-art/issue158-vehicles.png`,
+`CHANGELOG.md`, `CLAUDE.md`, `docs/VISUAL_PROPOSALS.md`.

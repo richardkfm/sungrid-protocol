@@ -8,6 +8,17 @@ docs/VISUAL_PROPOSALS.md): the four tanks and the Ranger, modernised.
   3TNK  3tnk.png   Heavy Tank     (the Assembly)    hull 32 + turret 32, 36 px
   4TNK  4tnk.png   Mammoth Tank   (the Assembly)    hull 32 + turret 32, 48 px
 
+and, since issue #158 (tier 3), three more on the same renderer:
+
+  APC   apc.png    APC                     (the Assembly)    hull 32 + rear ramp 6, 24 px
+  ARTY  arty.png   Artillery               (the Consortium)  hull 32, 48 px (stock 24; drawn x1.35)
+  V2RL  v2rl.png   Surge Rocket Launcher   (the Assembly)    loaded 32 + empty 32 + raised 8 + 8, 48 px
+                                                             (stock 40; drawn x1.25)
+
+The owner asked for softer edges on these (see soften()) and for the Artillery
+and the launcher to be bigger; their selection bounds and the Artillery's
+muzzle offset moved with the bigger frames (rules/vehicles.yaml).
+
 Each sheet mirrors its stock .shp frame for frame (64 frames: the hull's 32
 facings, then the turret's, frame 0 north, counter-clockwise) at the stock
 frame size, so the sequences change by Filename only, the selection boxes and
@@ -52,6 +63,8 @@ Usage:
     python3 gen_tanks.py
 Writes the sheets next to this file (mods/sungrid/bits/).
 """
+import math
+
 from PIL import Image, ImageDraw
 
 import gen_concept_art as G
@@ -274,19 +287,21 @@ def inset(outline, d):
     return out
 
 
-def tracks(m, x_in, x_out, y0, y1, z, wheels=4):
+def tracks(m, x_in, x_out, y0, y1, z, wheels=4, track=None, hub=None):
+    TRACK_ = TRACK if track is None else track
+    HUB_ = HUB if hub is None else hub
     for side in (-1, 1):
         xa, xb = sorted((side * x_in, side * x_out))
         # Track run with chamfered ends: a faceted solid, not a brick.
-        m.box(xa, y0 + 0.8, 0, xb, y1 - 0.8, z, TRACK, top=TRACK)
-        m.quad((xa, y1 - 0.8, 0.6), (xb, y1 - 0.8, 0.6), (xb, y1, z * 0.75), (xa, y1, z * 0.75), TRACK)
-        m.quad((xb, y0 + 0.8, 0.6), (xa, y0 + 0.8, 0.6), (xa, y0, z * 0.75), (xb, y0, z * 0.75), TRACK)
+        m.box(xa, y0 + 0.8, 0, xb, y1 - 0.8, z, TRACK_, top=TRACK_)
+        m.quad((xa, y1 - 0.8, 0.6), (xb, y1 - 0.8, 0.6), (xb, y1, z * 0.75), (xa, y1, z * 0.75), TRACK_)
+        m.quad((xb, y0 + 0.8, 0.6), (xa, y0 + 0.8, 0.6), (xa, y0, z * 0.75), (xb, y0, z * 0.75), TRACK_)
         hx = side * x_out
         step = (y1 - y0 - 3.0) / max(1, wheels - 1)
         for k in range(wheels):
             wy = y0 + 1.5 + k * step
             m.box(min(hx, hx + side * 0.3), wy - 0.8, 0.4, max(hx, hx + side * 0.3), wy + 0.8, z - 0.7,
-                  HUB, order=1, shadow=False)
+                  HUB_, order=1, shadow=False)
 
 
 def skirt(m, x, y0, y1, z0, z1):
@@ -536,9 +551,204 @@ def unit_sheet(name):
     return im, size, len(frames)
 
 
+# ---------------------------------------------------------------------------
+# Tier 3 (issue #158): APC, Artillery, Surge Rocket Launcher
+# ---------------------------------------------------------------------------
+# The owner asked for softer edges again on these, so their frames skip
+# vehicle_indexed's speckle and contour and go through soften(): each team
+# and grey pixel is blended with its neighbours of the same material, and the
+# contour is lighter. Tracks and wheels are lighter too (TRACK_LIGHT). The
+# Artillery (x1.35) and the Surge Rocket Launcher (x1.25) are drawn bigger at
+# the owner's request, in 48 px frames (stock 24 and 40).
+
+ROCKET = (0xF0, 0xF0, 0xF0)
+CAB = (0x8C, 0x90, 0x94)
+WARHEAD = Flat((0x9C, 0x60, 0xC8))
+DOOR = (0x22, 0x22, 0x24)
+TRACK_LIGHT = (0x4A, 0x4C, 0x4E)
+HUB_LIGHT = (0x6C, 0x6E, 0x70)
+
+
+def plate(m, pts, color, accent=False, order=1):
+    m.poly(pts, color, order, accent)
+    m.poly(list(reversed(pts)), color, order, accent)
+
+# --- APC (Assembly) --------------------------------------------------------
+def apc_body(ramp=0.0):
+    m = Mesh()
+    tracks(m, 3.9, 5.8, -6.8, 6.8, 2.6, wheels=4, track=TRACK_LIGHT, hub=HUB_LIGHT)
+    bot = [(-4.4, -6.8), (4.4, -6.8), (4.4, 3.6), (2.8, 7.4), (-2.8, 7.4), (-4.4, 3.6)]
+    top = [(-3.7, -6.3), (3.7, -6.3), (3.7, 2.2), (2.2, 4.2), (-2.2, 4.2), (-3.7, 2.2)]
+    facet(m, bot, top, 1.0, 6.4, band=3.0)
+    side_bricks(m, 4.4, -5.8, 2.0, 2.2, 3.8, 3)
+    bricks(m, -2.6, 2.6, 2.6, 3.9, 6.4, 3, 1, h=0.5)
+    m.box(-3.0, -5.6, 6.4, -0.5, -3.4, 6.9, POD, top=POD, order=1, shadow=False)   # hatches
+    m.box(0.5, -5.6, 6.4, 3.0, -3.4, 6.9, POD, top=POD, order=1, shadow=False)
+    gun_pod(m, 0.0, 0.0, 6.4, 1.0)
+    lamp_strip(m, -2.2, 2.2, 7.2, 2.3)
+    if ramp > 0:
+        a = math.radians(84 * ramp)
+        L = 4.2
+        y1, z1 = -6.85 - L * math.sin(a), 1.0 + L * math.cos(a)
+        m.quad((-2.6, -6.82, 1.1), (2.6, -6.82, 1.1), (2.6, -6.82, 5.2), (-2.6, -6.82, 5.2), DOOR, order=1)
+        plate(m, [(-2.6, -6.85, 1.0), (2.6, -6.85, 1.0), (2.6, y1, z1), (-2.6, y1, z1)], TEAM, accent=True, order=2)
+    return m
+
+# --- Artillery (Consortium) ------------------------------------------------
+def arty_body():
+    m = Mesh()
+    tracks(m, 2.8, 4.6, -7.4, 7.0, 2.2, track=TRACK_LIGHT, hub=HUB_LIGHT)
+    skirt(m, 4.6, -6.4, 6.0, 1.2, 2.4)
+    bot = [(-3.2, -7.2), (3.2, -7.2), (3.2, 4.4), (1.6, 7.4), (-1.6, 7.4), (-3.2, 4.4)]
+    facet(m, bot, inset(bot, 0.6), 1.0, 3.8, band=1.6)
+    mount = [(-2.0, -4.4), (2.0, -4.4), (2.2, -1.4), (1.2, 0.6), (-1.2, 0.6), (-2.2, -1.4)]
+    facet(m, mount, inset(mount, 0.5), 3.8, 5.8, shadow=True)
+    e = math.radians(26)
+    p0 = (0.0, -2.6, 5.2)
+    p1 = (0.0, p0[1] + 12.5 * math.cos(e), p0[2] + 12.5 * math.sin(e))
+    m.strut(p0, p1, 0.45, GUN, cap=RING, shadow=False, order=1)
+    q = (0.0, p0[1] + 2.4 * math.cos(e), p0[2] + 2.4 * math.sin(e))
+    m.strut(p0, q, 0.8, GUN, cap=GUN, shadow=False, order=1)
+    b0 = (0.0, p1[1] - 1.2 * math.cos(e), p1[2] - 1.2 * math.sin(e))
+    m.strut(b0, p1, 0.72, GUN, cap=RING, shadow=False, order=1)
+    pv_strip(m, -2.2, 2.2, -6.6, -5.0, 3.8)
+    for sx in (-1, 1):
+        m.box(sx * 2.6 - 0.8, -8.8, 0.0, sx * 2.6 + 0.8, -8.0, 0.8, HUB_LIGHT, order=1, shadow=False)
+    lamp_strip(m, -1.4, 1.4, 7.2, 1.8)
+    return m
+
+# --- Surge Rocket Launcher (Assembly) --------------------------------------
+def v2rl_body(loaded=True, raised=False):
+    m = Mesh()
+    for wy in (-7.6, -4.2, 6.4):
+        for sx in (-1, 1):
+            xa, xb = sorted((sx * 2.6, sx * 4.0))
+            m.prism((xa + xb) / 2, wy, 0, 2.4, 1.5, TRACK_LIGHT, sides=8, top=TRACK_LIGHT)
+            m.box(min(sx * 4.0, sx * 4.15), wy - 0.6, 0.7, max(sx * 4.0, sx * 4.15), wy + 0.6, 1.8, HUB_LIGHT, order=1, shadow=False)
+    bed = [(-3.3, -10.0), (3.3, -10.0), (3.3, 4.6), (-3.3, 4.6)]
+    facet(m, bed, inset(bed, 0.3), 1.4, 3.2, band=1.2)
+    cab = [(-3.4, 4.6), (3.4, 4.6), (3.4, 8.4), (2.2, 10.2), (-2.2, 10.2), (-3.4, 8.4)]
+    ctop = [(-2.6, 5.0), (2.6, 5.0), (2.6, 7.0), (1.6, 8.0), (-1.6, 8.0), (-2.6, 7.0)]
+    facet(m, cab, ctop, 1.4, 6.0, band=2.0, color=CAB, accent=False)
+    m.quad((-2.8, 8.9, 3.6), (2.8, 8.9, 3.6), (2.0, 7.9, 5.4), (-2.0, 7.9, 5.4), PV_CELL_DARK, order=1)
+    bricks(m, -2.0, 2.0, 5.4, 6.6, 6.0, 2, 1, h=0.5)
+    mast(m, -1.6, 5.4, 6.0, 1.8)
+    lamp_strip(m, -1.8, 1.8, 10.0, 2.4)
+    slat_cage(m, -3.2, 3.2, -10.0, 1.6, 3.4, 4)
+    # Erector: pivot at the rear of the bed.
+    a = math.radians(48 if raised else 6)
+    piv = (0.0, -8.6, 3.8)
+    def along(d, up=0.0):
+        return (0.0, piv[1] + d * math.cos(a) - up * math.sin(a), piv[2] + d * math.sin(a) + up * math.cos(a))
+    for sx in (-0.9, 0.9):
+        p, q = along(0), along(13.0)
+        m.strut((sx, p[1], p[2]), (sx, q[1], q[2]), 0.32, GUN, cap=GUN, order=1)
+    m.box(-1.4, -9.4, 3.0, 1.4, -7.8, 4.0, POD, top=POD, order=1)
+    if raised:
+        k = along(6.0)
+        m.strut((0, -2.0, 3.2), (0, k[1], k[2] - 0.3), 0.4, HUB_LIGHT, order=1)
+    if loaded:
+        b0, b1, b2 = along(0.4, 0.9), along(11.2, 0.9), along(13.6, 0.9)
+        m.strut(b0, b1, 0.95, ROCKET, cap=ROCKET, order=2)
+        m.strut(b1, b2, 0.8, WARHEAD, cap=WARHEAD, order=2)
+        for sx in (-1, 1):
+            f0, f1 = along(0.4, 0.9), along(2.2, 0.9)
+            m.quad((sx * 0.7, f0[1], f0[2]), (sx * 1.7, f0[1], f0[2]), (sx * 1.7, f1[1], f1[2]), (sx * 0.7, f1[1], f1[2]), TEAM, 2, True)
+            m.quad((sx * 1.7, f0[1], f0[2]), (sx * 0.7, f0[1], f0[2]), (sx * 0.7, f1[1], f1[2]), (sx * 1.7, f1[1], f1[2]), TEAM, 2, True)
+    return m
+
+def soften(g, w):
+    """Softer edges: blend each team pixel's ramp step toward its team
+    neighbours, then a light contour (three steps down on the lowest pixel,
+    one on the right edge)."""
+    lo, hi = 80, 95
+    res = [row[:] for row in g]
+    for y in range(w):
+        for x in range(w):
+            i = g[y][x]
+            if not (lo <= i <= hi):
+                continue
+            acc, n = 0.0, 0
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < w and lo <= g[yy][xx] <= hi:
+                    acc += g[yy][xx]; n += 1
+            if n:
+                res[y][x] = round(0.55 * i + 0.45 * acc / n)
+    # The grey parts too: blend each grey pixel's luminance with its grey neighbours.
+    GL = {i: sum(G.PLAYER_PAL[i]) / 3 for i in GREYS}
+    for y in range(w):
+        for x in range(w):
+            i = g[y][x]
+            if i not in GL:
+                continue
+            acc, n = 0.0, 0
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < w and g[yy][xx] in GL:
+                    acc += GL[g[yy][xx]]; n += 1
+            if n:
+                L = 0.55 * GL[i] + 0.45 * acc / n
+                res[y][x] = min(GL, key=lambda k: abs(GL[k] - L))
+    out = [row[:] for row in res]
+    T = TRANSPARENT_IDX
+    for y in range(w):
+        for x in range(w):
+            i = res[y][x]
+            if i == T:
+                continue
+            below = res[y + 1][x] if y + 1 < w else T
+            right = res[y][x + 1] if x + 1 < w else T
+            if below == T:
+                out[y][x] = min(hi, i + 3) if lo <= i <= hi else (i if i in GREYS[:4] else 142)
+            elif right == T and lo <= i <= hi:
+                out[y][x] = min(hi, i + 1)
+    return out
+
+def soft_frame(mesh, size, oy, deg, key):
+    mesh = stretched(mesh, STRETCH)
+    g = vehicle_indexed(mesh, size, oy, deg, frame_key=key, noise=False, contour=False)
+    g = soften(g, size)
+    ox, oyy = size // 2, size // 2 + oy
+    sh = render_shadow_mask(lambda sd, w_, h_: mesh.draw_shadow(sd, ox, oyy, deg), size, size).load()
+    for y in range(size):
+        for x in range(size):
+            if g[y][x] == TRANSPARENT_IDX and sh[x, y] >= 110:
+                g[y][x] = SHADOW_IDX
+    return g
+
+def soft_sheet(specs, size, oy):
+    frames = [soft_frame(fn(), size, oy, i * 360.0 / 32, n) for n, (fn, i) in enumerate(specs)]
+    im = Image.new("P", (size * len(frames), size), TRANSPARENT_IDX)
+    im.putpalette(G._palette_flat())
+    p = im.load()
+    for f, g in enumerate(frames):
+        for y in range(size):
+            for x in range(size):
+                p[f * size + x, y] = g[y][x]
+    return im, len(frames)
+
+def soft_specs(name):
+    if name == "apc":
+        s = [(lambda: apc_body(), i) for i in range(32)]
+        s += [((lambda r=r: apc_body(r)), 28) for r in (1 / 3, 2 / 3, 1.0)]
+        s += [((lambda r=r: apc_body(r)), 4) for r in (1.0, 0.5, 0.0)]
+        return s, 24, 2
+    if name == "arty":
+        return [((lambda: scaled(arty_body(), 1.35)), i) for i in range(32)], 48, 4
+    V = lambda *a: scaled(v2rl_body(*a), 1.25)
+    s = [(lambda: V(True), i) for i in range(32)] + [(lambda: V(False), i) for i in range(32)]
+    s += [(lambda: V(True, True), i) for i in range(0, 32, 4)] + [(lambda: V(False, True), i) for i in range(0, 32, 4)]
+    return s, 48, 5
+
+
 def main():
     for name in UNITS:
         im, size, n = unit_sheet(name)
+        save_pngsheet(im, name + ".png", size, size, n, indexed=True)
+    for name in ("apc", "arty", "v2rl"):
+        specs, size, oy = soft_specs(name)
+        im, n = soft_sheet(specs, size, oy)
         save_pngsheet(im, name + ".png", size, size, n, indexed=True)
     print("done")
 
