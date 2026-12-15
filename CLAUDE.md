@@ -88,7 +88,8 @@ because of the mod. A **Mac host** could not be reached over Tailscale even with
 
 Releases: `alpha1` … `alpha39`, then `beta01` … `beta16` (`CHANGELOG.md`'s release history maps every issue onto its tag). `alpha17` was the first run in the repo's history where all three
 platform jobs (Linux AppImage, Windows installer, macOS DMG) succeeded together — Windows was fixed
-twice (issues #21, #23) and macOS twice (issues #29, #30).
+twice (issues #21, #23) and macOS twice (issues #29, #30). macOS broke a third time when GitHub retired the `macos-14` runner: beta14-beta16 have no `.dmg` (issue #156,
+`runs-on: macos-15`) - after tagging, check the release lists all three platforms' files.
 
 ### Grid Reserve (the mode this project exists for)
 
