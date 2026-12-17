@@ -221,7 +221,7 @@ Shipped: the decision (owner's call) is **electrical wrecks don't burn, building
 tumble: `FallsToEarth` spins the facing on the way down, which is the tumble. The Hauler husk's `fire`
 overlay is its own smoke plume now; `BuildingExplode` is untouched.
 
-**B7. [tier 1 shipped, issue #121, rifleman withdrawn in #123; tier 2 and the JEEP shipped, issue #157; APC, ARTY, V2RL open] The core roster is still stock Red Alert sprites — the Phase 7 unit pass, scoped.**
+**B7. [tier 1 shipped, issue #121, rifleman withdrawn in #123; tier 2 and the JEEP shipped, issue #157; APC, ARTY, V2RL shipped, issue #158] The core roster is still stock Red Alert sprites — the Phase 7 unit pass, scoped.**
 Now: every buildable infantry, vehicle, aircraft and ship except the drones, the Hauler and the
 Disruptor Trooper is a stock `.shp`. Proposal: do not start with "all units"; start with the three
 actors on screen in every match of either faction, then the tanks, then stop and playtest:
@@ -252,6 +252,9 @@ renders (`scene_cameo`: sky, horizon, ground plane, cast shadow) instead of the 
 Issue #157 shipped tier 2 and the JEEP from tier 3: the four tanks and the Ranger, modern and faceted, in
 `gen_tanks.py` on a renderer of its own (CLAUDE.md art rule 31) after a first draft on the `_mesh_render` path read
 worse than stock on every background. Cameos and muzzles stay stock; husks reuse the sheets. Seen live.
+Issue #158 closed tier 3: the APC, the Artillery and the Surge Rocket Launcher on the same renderer, with softer edges
+(`soften()`), and the Artillery and the launcher drawn bigger in 48 px frames at the owner's request. Seen live. The
+next unit tier is open (the rest of the stock vehicles, aircraft, ships and infantry).
 
 **B8. [shipped, issue #120] Infantry death and crush effects.**
 Now: `DISR` (and every stock soldier) use `electro.tem` for the electric death, `corpse1.tem` when

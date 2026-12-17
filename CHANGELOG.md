@@ -6,8 +6,8 @@ parentheses refer to `docs/BACKLOG.md`, which holds the full engineering detail 
 (GitHub Issues is disabled on this repo, so the backlog file is the issue tracker).
 
 Pre-built packages for each tagged version are on the
-[Releases](https://github.com/richardkfm/sungrid-protocol/releases) page. Latest release: **beta16** (issues #152-#155: no solar
-panels on buildings that make no solar power, calmer build-ups, and the tech buildings, drones and drone bays redesigned). **Testing a release?** Start with the
+[Releases](https://github.com/richardkfm/sungrid-protocol/releases) page. Latest release: **beta17** (issues #156-#157: the macOS download is back, and the tanks and
+the Ranger redrawn). **Testing a release?** Start with the
 [beta tester guide](docs/BETA_TESTING.md) and report through the
 [issue forms](https://github.com/richardkfm/sungrid-protocol/issues/new/choose).
 
@@ -16,7 +16,7 @@ panels on buildings that make no solar power, calmer build-ups, and the tech bui
 Playable end-to-end: real Red Alert-derived gameplay, the full solarpunk building roster, the Grid
 Reserve economic victory mode (on by default), original UI chrome, cursors, menu music, faction
 badges, reskinned terrain palettes, and original in-world art for every Sungrid-specific building
-and unit. Still stock: most of the inherited RA unit sprites (the tanks and the Ranger are new, issue #157), all voice and sound effects, and
+and unit. Still stock: most of the inherited RA unit sprites (the tanks, the Ranger, the APC, the Artillery and the Surge Rocket Launcher are new, issues #157-#158), all voice and sound effects, and
 in-game music beyond the menu sting — that's Phase 7, barely started (its first entries are the Arc
 Turret's and Disruptor Trooper's discharge effects and sounds, issue #110). See `docs/ROADMAP.md` for the
 phase plan and `CLAUDE.md` for detailed current status.
@@ -110,6 +110,8 @@ The detailed entries below track every issue through #119, plus #132; this list 
   Array** and **Seed Vault** redesigned and animated (issue #154); the **Recon** and **Strike Drones** and the **Hauler
   Drone** drawn from every angle, the Hauler tipping its bin at the Depot, and new **Drone Bay** and **Aerial Fab**
   buildings with the drones parked on them (issue #155).
+- **beta17**: the macOS download is back (issue #156); the **Light**, **Medium**, **Heavy** and **Mammoth Tanks** and
+  the **Ranger** redrawn - modern, faceted, shaded like the originals so they read on any ground (issue #157).
 - **beta10**: a town and one or two hamlets of stock houses, fences, poles and crop fields on the 22
   four-to-six-player maps that had the fewest (issue #131); bots that actually fly their drones and aircraft, and a
   pair of late drones for Easy Grid Broker (issue #132); four new large maps made for the mod - Reclaimed Grid and
@@ -280,6 +282,7 @@ per-version record.
 - **Tech buildings redesigned** (issue #154): the **Cryptominer** is three stacked shipping containers full of rigs with turning fans; the **Datacenter** is a glass-fronted campus with a green roof and two cooling towers that vent; the **Resilience Shelter** is a concrete bunker dug into an earth mound, with blast doors and a pulsing emitter; the **Sensor Array** is a lattice mast with a sweeping flat radar panel; the **Seed Vault** is an entrance set into a grassy hillside, its door slit glowing softly.
 - **Drones and drone bays redesigned** (issue #155): the **Recon Drone** is a scrappy quadcopter of bare struts with guarded rotors, a camera and two rocket tubes; the **Strike Drone** a clean gunship with four ducted fans and rocket pods. Both, and the **Hauler Drone**, are now drawn from every angle instead of one picture turned flat, so they look right whichever way they fly or drive. The Hauler is a six-wheel rover whose bin fills with scrap and tips it out at the Depot. The **Drone Bay** is a landing pad raised on scaffolding beside a patched workshop; the **Aerial Fabrication Bay** a hangar with its roof rolled back and a gantry that works over a Strike Drone.
 - **Modern tanks and Ranger** (issue #157): the **Light**, **Medium**, **Heavy** and **Mammoth Tanks** and the **Ranger** are new: angular, faceted armour, a remote gun on every turret roof, a sensor mast and white running lights across the nose. The Consortium's are sleek, with a solar strip on the deck, and the Ranger is now a closed armoured scout car; the Assembly's are heavier, with add-on armour blocks, a slat cage over the engine, twin guns and, on the Mammoth, angular missile pods. They are shaded like the original sprites, with the owner's colour over the whole vehicle and a dark lower edge, so they read on sand, grass, snow and dark ground alike. Build-menu pictures stay as they were.
+- **APC, Artillery and Surge Rocket Launcher** (issue #158), in the same style with softer edges: the **APC** is a wide, low wedge-nosed carrier with armour blocks on its flanks and a gun on the roof; the **Artillery** a low tracked chassis with a long gun raised over the front and recoil spades at the back; the **Surge Rocket Launcher** a six-wheel truck with a grey armoured cab and one big white missile with a violet warhead on its launch rail - an empty rail when it has fired. The Artillery and the Launcher are bigger than before, and their selection boxes grew with them.
 - **Volumetric in-world sprites**, three batches, covering the whole roster (issues #48, #58, #73): flat front-elevation shapes replaced with genuine volume at the game's overhead camera angle.
 - **Rebuilt as real pixel art, not rotated drawings** (issues #64, #65, #66): the Disruptor Trooper's eight facings had been one side-view image spun around, so the trooper appeared lying on his side in seven of eight directions, and he stood half again as tall as every stock infantryman with his boots clipped off the frame. The Grid Defense Turret had the same construction bug — the whole drum and its shading rotated with the barrel, so the mount visibly orbited while tracking. Both were rebuilt as genuine per-facing views with real ground shadows. The Arc Turret's emitter head was then split into its own rotating turret sprite, so the Arc Turret visibly points at what it is shooting (issue #66).
 - **Sprites that described the wrong mechanic** (issues #70, #71): the Grid Reserve Vault still rendered stock RA's rusty ore silo filling with ore — for the building whose entire job is banking Credits as grid capacity — and is now a containerized battery energy storage system with a readable charge level. The Recycling Depot still rendered an oil pumpjack, and the Smart Grid Relay depicted a cluster-pooling mechanic that was explicitly descoped and never shipped; both were redrawn.
