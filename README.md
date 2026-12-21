@@ -1,8 +1,17 @@
 # Sungrid Protocol
 
-A solarpunk reinterpretation of the classic Red Alert RTS formula — renewable power, smart grids, drones, and winning without bloodshed, built on the [OpenRA](https://www.openra.net) engine. Still a real RTS: base building, unit counters, scouting, raiding, and map control are all intact. The first big design departure is an **economic victory mode** ("Grid Reserve") that makes saving money a real alternative win path, alongside the classic destruction victory. It's on by default and toggleable per-lobby; destruction victory is always available either way.
+**An RTS where you can win by saving money, and everyone else gets to try to stop you.**
 
-This repository follows the [OpenRAModSDK](https://github.com/OpenRA/OpenRAModSDK) pattern — the OpenRA engine is a pinned, fetched build dependency (see [Technical Architecture](docs/ARCHITECTURE.md) for why, and the trade-offs of that choice). Sungrid Protocol content lives in `mods/sungrid`: real Red Alert-derived gameplay, the full building roster, the Grid Reserve mode (including AI opponents that play it), an optional Day/Night Cycle, and the game's own visual identity for UI, cursors, menu, terrain palettes, every Sungrid-specific building and unit sprite, and the redrawn core vehicles (MCV, Ore Truck, all four tanks, Ranger, APC, Artillery, Surge Rocket Launcher). Infantry and aircraft inherited from Red Alert, and all audio beyond the menu sting, are still stock — see [Roadmap](docs/ROADMAP.md) for exact phase-by-phase status and [CHANGELOG.md](CHANGELOG.md) for what has shipped.
+Sungrid Protocol is a solarpunk take on the classic Red Alert formula. You still build a base, scout, raid and fight over the map, and you can still win by destroying everyone. What is different is that money and electricity are worth fighting over too:
+
+* **Bank your way to victory.** In **Grid Reserve**, Battery Banks turn your Credits into Reserve. Banked money can never be spent again, so every Credit you save is a tank you didn't build. Reach the target and a 90-second **Grid Lockdown** starts: hold it and you win.
+* **Saving makes you a target.** At half the target, your banks show up on every enemy's minimap. Destroy a bank and all the Reserve inside is lost, a quarter of it paid to the attacker. One good raid can stop a Lockdown with seconds to go.
+* **Power is a weakness you can attack.** When a grid runs critically short, its drones can't fire. The two sides also solve power differently: **The Consortium** relies on a few big, armoured Hydrogen Plants, **The Assembly** on many cheap, fragile Wind Turbines.
+* **Battles leave something behind.** Destroyed units drop Scrap, and Hauler Drones collect it for your Recycling Depot, so whoever holds the battlefield can earn from it.
+* **Nightfall, if you want it.** The optional Day/Night Cycle cuts Solar Arrays to 30% at night, so you live off the energy your Battery Banks stored by day.
+* **AI opponents that play the same game.** Three of the seven AIs bank toward their own Lockdown, and all but the easiest go after your banks. Saboteur AI sends Spies to black out your grid, or Thieves to rob you, while a small attack distracts you.
+
+Grid Reserve is on by default and can be switched off in the lobby. Destroying your enemies always works, either way.
 
 <img width="848" height="1264" alt="sungridprotocol_newart_v3b" src="https://github.com/user-attachments/assets/4239032a-973f-4a87-b995-455762c8a19d" />
 
@@ -72,6 +81,8 @@ advertised - a VPN avoids that.
 **Game content:** like OpenRA's own Red Alert mod, Sungrid Protocol doesn't ship the underlying Red Alert asset files — it reads them from your own copy. On first launch it offers the same options OpenRA does: download the official freeware Red Alert package (~13MB, no purchase required), or install from an original disc, Steam, or Origin copy. Everything Sungrid Protocol-specific — buildings, drones, UI, cursors, cameos, menu music — is original art shipped in the package itself.
 
 ## Building
+
+This repository follows the [OpenRAModSDK](https://github.com/OpenRA/OpenRAModSDK) pattern — the OpenRA engine is a pinned, fetched build dependency (see [Technical Architecture](docs/ARCHITECTURE.md) for why, and the trade-offs of that choice). Sungrid Protocol content lives in `mods/sungrid`: real Red Alert-derived gameplay, the full building roster, the Grid Reserve mode (including AI opponents that play it), an optional Day/Night Cycle, and the game's own visual identity for UI, cursors, menu, terrain palettes, every Sungrid-specific building and unit sprite, and the redrawn core vehicles (MCV, Ore Truck, all four tanks, Ranger, APC, Artillery, Surge Rocket Launcher). Infantry and aircraft inherited from Red Alert, and all audio beyond the menu sting, are still stock — see [Roadmap](docs/ROADMAP.md) for exact phase-by-phase status and [CHANGELOG.md](CHANGELOG.md) for what has shipped.
 
 This repo uses the OpenRA Mod SDK build flow — the engine is not vendored, it's fetched on demand:
 
