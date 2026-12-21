@@ -2,7 +2,7 @@
 
 A solarpunk reinterpretation of the classic Red Alert RTS formula — renewable power, smart grids, drones, and winning without bloodshed, built on the [OpenRA](https://www.openra.net) engine. Still a real RTS: base building, unit counters, scouting, raiding, and map control are all intact. The first big design departure is an **economic victory mode** ("Grid Reserve") that makes saving money a real alternative win path, alongside the classic destruction victory. It's on by default and toggleable per-lobby; destruction victory is always available either way.
 
-This repository follows the [OpenRAModSDK](https://github.com/OpenRA/OpenRAModSDK) pattern — the OpenRA engine is a pinned, fetched build dependency (see [Technical Architecture](docs/ARCHITECTURE.md) for why, and the trade-offs of that choice). Sungrid Protocol content lives in `mods/sungrid`: real Red Alert-derived gameplay, the full building roster, the Grid Reserve mode (including AI opponents that play it), and the game's own visual identity for UI, cursors, menu, terrain palettes, and every Sungrid-specific building and unit sprite. Core inherited unit sprites and all audio beyond the menu sting are still stock — see [Roadmap](docs/ROADMAP.md) for exact phase-by-phase status and [CHANGELOG.md](CHANGELOG.md) for what has shipped.
+This repository follows the [OpenRAModSDK](https://github.com/OpenRA/OpenRAModSDK) pattern — the OpenRA engine is a pinned, fetched build dependency (see [Technical Architecture](docs/ARCHITECTURE.md) for why, and the trade-offs of that choice). Sungrid Protocol content lives in `mods/sungrid`: real Red Alert-derived gameplay, the full building roster, the Grid Reserve mode (including AI opponents that play it), an optional Day/Night Cycle, and the game's own visual identity for UI, cursors, menu, terrain palettes, every Sungrid-specific building and unit sprite, and the redrawn core vehicles (MCV, Ore Truck, all four tanks, Ranger, APC, Artillery, Surge Rocket Launcher). Infantry and aircraft inherited from Red Alert, and all audio beyond the menu sting, are still stock — see [Roadmap](docs/ROADMAP.md) for exact phase-by-phase status and [CHANGELOG.md](CHANGELOG.md) for what has shipped.
 
 <img width="848" height="1264" alt="sungridprotocol_newart_v3b" src="https://github.com/user-attachments/assets/4239032a-973f-4a87-b995-455762c8a19d" />
 
@@ -21,7 +21,7 @@ This repository follows the [OpenRAModSDK](https://github.com/OpenRA/OpenRAModSD
 * [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) — tone and visual direction. Non-canonical concept art: <a href="https://raw.githack.com/richardkfm/sungrid-protocol/main/docs/concept-art/phase5-pixel-mockups.html">via githack</a> 
 * [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — branch strategy, labels, RFC process, PR checklist, release strategy (Sungrid-specific — for engine-level C# style, see the root [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 * [`docs/LICENSE_NOTES.md`](docs/LICENSE_NOTES.md) — license inheritance and EA non-affiliation.
-* [`docs/BACKLOG.md`](docs/BACKLOG.md) — the engineering issue log (116 issues and counting), with the full detail for every change. Player and tester reports go to [GitHub Issues](https://github.com/richardkfm/sungrid-protocol/issues/new/choose) instead.
+* [`docs/BACKLOG.md`](docs/BACKLOG.md) — the engineering issue log (158 issues and counting), with the full detail for every change. Player and tester reports go to [GitHub Issues](https://github.com/richardkfm/sungrid-protocol/issues/new/choose) instead.
 * [`CHANGELOG.md`](CHANGELOG.md) — what has actually shipped, in plain language, grouped by phase.
 * [`CLAUDE.md`](CLAUDE.md) — navigation map for AI-assisted development sessions in this repo.
 
@@ -31,12 +31,25 @@ Playable today: `mods/sungrid` holds real Red Alert-derived gameplay (Phase 1), 
 
 Grid Reserve is enabled by default in the lobby (the optional Day/Night Cycle is off by default), and a one-time in-match popup explains the rules the first time you play a match with it on. Seven AI personalities are selectable, including two — **Grid Broker AI** and **Easy Grid Broker AI** (the default) — that actually play the economic mode rather than ignoring it, and **Saboteur AI**, which banks toward the Reserve while its Spies black out your grid under cover of small diversion attacks.
 
-Phase 6's visual identity work is essentially complete: original UI chrome, cursors, main menu and menu music, per-faction badges and lobby flags, reskinned palettes for all three terrain tilesets, and original in-world sprites, build-ups, rubble, husks and cameos for every Sungrid-specific building and unit. Still stock OpenRA/RA art: the core inherited unit and vehicle sprites, terrain scenery, and all voice/sound/in-game music — that's Phase 7, which hasn't started beyond a few unit renames. See `docs/ROADMAP.md`'s Phase 6/7 for the plan and [`CHANGELOG.md`](CHANGELOG.md) for the detail.
+The latest release is **beta17** (see [Releases](https://github.com/richardkfm/sungrid-protocol/releases)). Phase 6's visual identity work is complete: original UI chrome, cursors, main menu and a Sungrid main-menu battle, menu music, per-faction badges and lobby flags, reskinned palettes for all three terrain tilesets, and original in-world sprites, build-ups, rubble, husks and cameos for every Sungrid-specific building and unit — redesigned batch by batch in late 2026, with solar panels only on the buildings that actually make solar power. Phase 7 (unit and audio identity) is under way: the MCV, Ore Truck, Light/Medium/Heavy/Mammoth Tanks, Ranger, APC, Artillery and Surge Rocket Launcher are redrawn; infantry, aircraft, voices, announcer and in-game music are still stock. The optional **Day/Night Cycle** (off by default) dims Solar Arrays at dusk and night and turns Battery Banks into energy storage as well as the Reserve vault. See `docs/ROADMAP.md`'s Phase 6/7 for the plan and [`CHANGELOG.md`](CHANGELOG.md) for the detail.
 
 EA has not endorsed and does not support this product. See [`docs/LICENSE_NOTES.md`](docs/LICENSE_NOTES.md) for the full non-affiliation and licensing notes.
 
-Gameplay (alpha35)
-<img width="2294" height="1433" alt="alpha35_2" src="https://github.com/user-attachments/assets/458ababe-e604-49ef-9c67-dda4f352e624" />
+### Screenshots (beta17)
+
+A Consortium base on **The Commons** (temperate): Construction Yard, Materials Refinery, War Factory, Solar Arrays, Hydrogen Plant, Battery Banks, Recycling Depot, Drone Bay and the redrawn Medium Tanks, Ranger and Artillery.
+
+![A Consortium base on The Commons](docs/screenshots/base-the-commons.png)
+
+**Grid Reserve** on **Salt Flats Array** (desert): an Assembly base has filled its Battery Banks to the Reserve target and started the 90-second Grid Lockdown, while a Consortium raid comes for the banks — break the Lockdown or lose the match.
+
+![Grid Lockdown under attack on Salt Flats Array](docs/screenshots/grid-reserve-lockdown-salt-flats.png)
+
+The **redrawn vehicles** on **Thaw Line** (snow): Consortium Medium and Light Tanks, Rangers and Artillery meet Assembly Heavy and Mammoth Tanks, APCs and Surge Rocket Launchers; the new MCV and Ore Truck work behind the line.
+
+![New units fighting on Thaw Line](docs/screenshots/new-units-thaw-line.png)
+
+These are staged scenes (actors placed on throwaway copies of the maps, fog off), captured from a running client.
 
 
 
@@ -73,9 +86,6 @@ See [`docs/PLAYTESTING.md`](docs/PLAYTESTING.md) for a full walkthrough includin
 * Read and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 * Engine-level C# style still follows the upstream OpenRA coding standard linked from the root [`CONTRIBUTING.md`](CONTRIBUTING.md) (the Mod SDK's own contributing guidelines).
 
-
-<img width="1592" height="1027" alt="grafik" src="https://github.com/user-attachments/assets/721e2b1f-7827-41eb-a804-3191ec861095" />
-LAN game visible from a second machine (alpha38), the step before the first full online match (see [Multiplayer](#multiplayer))
 
 ## Upstream OpenRA
 
